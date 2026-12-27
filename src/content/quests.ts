@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR, type Avatar } from './avatar'
 import type { Difficulty, Weights } from '../domain/game/course'
 import type { Perk } from '../domain/game/engine'
 import type { Time, Weather } from './worlds'
@@ -9,12 +10,12 @@ export const ROLES: { id: RoleId; name: string; what: string; perk: Perk }[] = [
   { id: 'navigator', name: 'Navigator', what: 'Clear course. Bumps do not slow you or cost Flow.', perk: 'smooth' },
 ]
 
-export interface Companion { id: string; name: string; what: string; color: string; lines: { start: string; checkpoint: string; good: string; rest: string } }
+export interface Companion { id: string; name: string; what: string; color: string; avatar: Avatar; lines: { start: string; checkpoint: string; good: string; rest: string } }
 export const COMPANIONS: Companion[] = [
-  { id: 'idris', name: 'Idris', what: 'An old ferryman who knows every bend', color: '#2f8f7a', lines: { start: 'Easy now. The water has all day, and so do we.', checkpoint: 'I marked this spot when I was your age.', good: 'That is how you hold a line.', rest: 'Good. Rest your arms, I will watch the way.' } },
-  { id: 'safa', name: 'Safa', what: 'A mapmaker who is never without ink', color: '#c9603f', lines: { start: 'I am drawing as we go. Keep her steady!', checkpoint: 'Got it. That one goes on the map.', good: 'Lovely! I could draw that with a ruler.', rest: 'Take your time. My ink needs to dry anyway.' } },
-  { id: 'harun', name: 'Harun', what: 'A baker with bread for the journey', color: '#d9a03c', lines: { start: 'I packed bread for everyone. Slowly, or it will spill.', checkpoint: 'Halfway to supper, by my count.', good: 'Smooth as good dough.', rest: 'Rest is when the bread rises.' } },
-  { id: 'mina', name: 'Mina', what: 'A lamp mender with quick hands', color: '#6a7fd0', lines: { start: 'Look for the lights. Each one will burn at home tonight.', checkpoint: 'One more lamp I can mend.', good: 'You make this look easy.', rest: 'The lights will wait for us. They are patient.' } },
+  { id: 'idris', name: 'Idris', what: 'An old ferryman who knows every bend', color: '#2f8f7a', avatar: { ...DEFAULT_AVATAR, head: 'kufi', headColor: '#f4efe2', hairColor: '#eceae4', beard: 'full', outfit: 'coat', cloth: '#1f8a5b', trim: '#d9c7a0', skin: '#a86f48' }, lines: { start: 'Easy now. The water has all day, and so do we.', checkpoint: 'I marked this spot when I was your age.', good: 'That is how you hold a line.', rest: 'Good. Rest your arms, I will watch the way.' } },
+  { id: 'safa', name: 'Safa', what: 'A mapmaker who is never without ink', color: '#c9603f', avatar: { ...DEFAULT_AVATAR, head: 'hijab', headColor: '#c9603f', outfit: 'robe', cloth: '#d9c7a0', trim: '#c9603f', glasses: 'round', skin: '#d9a273' }, lines: { start: 'I am drawing as we go. Keep her steady!', checkpoint: 'Got it. That one goes on the map.', good: 'Lovely! I could draw that with a ruler.', rest: 'Take your time. My ink needs to dry anyway.' } },
+  { id: 'harun', name: 'Harun', what: 'A baker with bread for the journey', color: '#d9a03c', avatar: { ...DEFAULT_AVATAR, head: 'cap', headColor: '#f4efe2', hairColor: '#3f2a20', beard: 'short', outfit: 'vest', cloth: '#f4efe2', trim: '#e0a02e', skin: '#85532f' }, lines: { start: 'I packed bread for everyone. Slowly, or it will spill.', checkpoint: 'Halfway to supper, by my count.', good: 'Smooth as good dough.', rest: 'Rest is when the bread rises.' } },
+  { id: 'mina', name: 'Mina', what: 'A lamp mender with quick hands', color: '#6a7fd0', avatar: { ...DEFAULT_AVATAR, head: 'hijab', headColor: '#28305c', outfit: 'coat', cloth: '#7a4a86', trim: '#e0a02e', skin: '#e8b896' }, lines: { start: 'Look for the lights. Each one will burn at home tonight.', checkpoint: 'One more lamp I can mend.', good: 'You make this look easy.', rest: 'The lights will wait for us. They are patient.' } },
 ]
 
 /** Parts of the harbour town. Lights brought home pay for them, and some bring a new companion. */

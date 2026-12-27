@@ -85,6 +85,7 @@ export function Guide() {
             <li><b>Stars</b> show accuracy: one for finishing, two from 60 %, three from 85 %.</li>
             <li><b>XP</b> comes from taking part, skill and exploring, never from speed, power, heart rate or calories. It takes you from level 1 to 100.</li>
             <li>Time-based XP stops after 45 minutes a day, and there are no streaks. Rest days cost nothing.</li>
+            <li>Make your <b>avatar</b> from the menu. Every look is free.</li>
             <li>Levels and finished worlds unlock boats, paint, wakes and pennants in the <b>Boathouse</b>.</li>
             <li>Progress stays in this browser. Make a <b>backup</b> under Data and privacy to keep it safe or move it.</li>
           </ul>

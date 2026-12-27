@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR, type Avatar } from '../../content/avatar'
 import { COSMETICS, DEFAULT_BOAT, type Boat, type Cosmetic } from '../../content/cosmetics'
 import { MISSIONS, missionsOf } from '../../content/missions'
 import { COMPANIONS, PLACES, QUEST_BONUS, questById, QUESTS, type RoleId } from '../../content/quests'
@@ -23,6 +24,7 @@ export interface Profile {
   visited: string[]
   boat: Boat
   quest: QuestProgress
+  avatar: Avatar
 }
 
 /** The player's story in Lantern Quest. Lights are only ever spent on the town. */
@@ -31,7 +33,7 @@ export const newQuest = (): QuestProgress => ({ role: null, lights: 0, places: [
 
 export const createProfile = (id: string, name: string, color: string, now: number): Profile => ({
   id, name, color, createdAt: now, comfort: { low: 18, high: 26 }, comfortPace: 180, showRecords: true,
-  xp: 0, missions: {}, badges: {}, visited: [], boat: { ...DEFAULT_BOAT }, quest: newQuest(),
+  xp: 0, missions: {}, badges: {}, visited: [], boat: { ...DEFAULT_BOAT }, quest: newQuest(), avatar: { ...DEFAULT_AVATAR },
 })
 
 export const MISSIONS_TO_OPEN_NEXT = 2

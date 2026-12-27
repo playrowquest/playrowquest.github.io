@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
+import { DEFAULT_AVATAR } from '../content/avatar'
 import { DEFAULT_BOAT, type Boat } from '../content/cosmetics'
 import type { RoleId } from '../content/quests'
 import { HEART_RATE_MEASUREMENT, HEART_RATE_SERVICE, parseHeartRate } from '../domain/bluetooth/heartRate'
@@ -87,7 +88,7 @@ export class App {
       this.store.setState({ persistent: false })
     }
     const settings = upgradeSettings(stored.settings)
-    this.store.setState({ settings, profiles: stored.profiles.map(p => ({ ...p, boat: { ...DEFAULT_BOAT, ...p.boat }, quest: { ...newQuest(), ...p.quest } })) })
+    this.store.setState({ settings, profiles: stored.profiles.map(p => ({ ...p, boat: { ...DEFAULT_BOAT, ...p.boat }, quest: { ...newQuest(), ...p.quest }, avatar: { ...DEFAULT_AVATAR, ...p.avatar } })) })
     this.sound(settings)
     if (this.profile) this.store.setState({ sessions: await this.repository.sessions(this.profile.id) })
     const draft = await this.repository.draft()
@@ -116,7 +117,7 @@ export class App {
     this.change(s => ({ ...s, activeProfileId: id }))
     this.store.setState({ sessions: await this.repository.sessions(id).catch(() => []), outcome: null })
   }
-  editProfile(patch: Partial<Pick<Profile, 'name' | 'color' | 'comfort' | 'comfortPace' | 'showRecords'>> & { boat?: Partial<Boat> }) {
+  editProfile(patch: Partial<Pick<Profile, 'name' | 'color' | 'comfort' | 'comfortPace' | 'showRecords' | 'avatar'>> & { boat?: Partial<Boat> }) {
     const p = this.profile
     if (!p) return
     this.putProfile({ ...p, ...patch, comfort: normaliseComfort(patch.comfort ?? p.comfort), boat: { ...p.boat, ...patch.boat } })

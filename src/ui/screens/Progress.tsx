@@ -6,8 +6,9 @@ import { ACHIEVEMENTS } from '../../domain/progression/achievements'
 import { isUnlocked } from '../../domain/progression/profile'
 import { levelFor } from '../../domain/progression/xp'
 import { Button, Page, Panel, Toggle } from '../components/kit'
-import { useApp, useAppState, useProfile, useReducedMotion } from '../context'
-import { Avatar, ColorPick, ProfileScreen } from './Menu'
+import { Portrait } from '../components/Portrait'
+import { go, useApp, useAppState, useProfile, useReducedMotion } from '../context'
+import { ColorPick, ProfileScreen } from './Menu'
 
 const Stage = lazy(() => import('../scene/Stage'))
 
@@ -19,14 +20,15 @@ export function Profiles() {
       <ProfileScreen>{({ bar, comfort }) => (
         <div className="space-y-4">
           <Panel>
-            <div className="mb-4 flex items-center gap-4"><Avatar name={p.name} color={p.color} size={60} /><label className="min-w-0 grow"><span className="sr-only">Name</span><input id="profile-name" key={p.id} defaultValue={p.name} maxLength={24} onBlur={e => e.target.value.trim() && app.editProfile({ name: e.target.value.trim() })} className="min-h-12 w-full rounded-xl border border-(--line) bg-deep/70 px-4 font-display text-2xl font-semibold" /></label></div>
+            <div className="mb-4 flex items-center gap-4"><button type="button" aria-label="Change your avatar" onClick={() => go('avatar')} className="rounded-full"><Portrait avatar={p.avatar} background={p.color} size={72} /></button><label className="min-w-0 grow"><span className="sr-only">Name</span><input id="profile-name" key={p.id} defaultValue={p.name} maxLength={24} onBlur={e => e.target.value.trim() && app.editProfile({ name: e.target.value.trim() })} className="min-h-12 w-full rounded-xl border border-(--line) bg-deep/70 px-4 font-display text-2xl font-semibold" /></label></div>
+            <Button className="mb-4" onClick={() => go('avatar')}>Change your avatar</Button>
             {bar}
             <ColorPick value={p.color} onChange={color => app.editProfile({ color })} />
             <Toggle label="Show personal records" hint="Turn off if you would rather not compare." checked={p.showRecords} onChange={showRecords => app.editProfile({ showRecords })} />
           </Panel>
           <Panel title="Your comfort range">{comfort}</Panel>
           <Panel title="Everyone on this device">
-            <ul className="space-y-2">{profiles.map(q => <li key={q.id}><button type="button" aria-pressed={q.id === p.id} onClick={() => void app.useProfile(q.id)} className={`flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 text-left ${q.id === p.id ? 'border-sun bg-sun/10' : 'border-(--line) hover:bg-white/10'}`}><Avatar name={q.name} color={q.color} size={38} /><span className="mr-auto truncate">{q.name}</span><span className="text-mist">Level {levelFor(q.xp).level}</span>{q.id === p.id && <Check aria-label="Rowing now" size={20} className="text-sun" />}</button></li>)}</ul>
+            <ul className="space-y-2">{profiles.map(q => <li key={q.id}><button type="button" aria-pressed={q.id === p.id} onClick={() => void app.useProfile(q.id)} className={`flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 text-left ${q.id === p.id ? 'border-sun bg-sun/10' : 'border-(--line) hover:bg-white/10'}`}><Portrait avatar={q.avatar} background={q.color} size={40} /><span className="mr-auto truncate">{q.name}</span><span className="text-mist">Level {levelFor(q.xp).level}</span>{q.id === p.id && <Check aria-label="Rowing now" size={20} className="text-sun" />}</button></li>)}</ul>
             {adding ? <form className="mt-3 flex gap-2" onSubmit={e => { e.preventDefault(); void app.addProfile(name, ['#5fe0c8', '#8fb8ff', '#ff8f70', '#c79bff'][profiles.length % 4]!); setAdding(false); setName('') }}><input id="new-name" aria-label="New player’s name" autoFocus value={name} onChange={e => setName(e.target.value)} maxLength={24} className="min-h-11 min-w-0 grow rounded-xl border border-(--line) bg-deep/70 px-4" /><Button type="submit" look="primary">Add</Button></form>
               : <div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => setAdding(true)}><UserPlus aria-hidden size={18} />Add a player</Button>{!removing && <Button look="quiet" onClick={() => setRemoving(true)}><Trash2 aria-hidden size={18} />Delete {p.name}</Button>}</div>}
             {removing && <div role="alertdialog" aria-label="Delete profile" className="mt-3 rounded-xl border border-ember/60 p-4"><p className="mb-3">Delete {p.name} with all their sessions and progress? This cannot be undone.</p><div className="flex gap-2"><Button look="danger" onClick={() => { setRemoving(false); void app.removeProfile(p.id) }}>Delete</Button><Button onClick={() => setRemoving(false)}>Keep</Button></div></div>}
@@ -62,7 +64,7 @@ export function Boathouse() {
   return (
     <Page title="Boathouse" wide>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="relative h-72 overflow-hidden rounded-3xl sm:h-[28rem]"><Suspense fallback={null}><Stage key={Object.values(boat).join()} world={worldById('emerald')} time="day" weather="clear" boat={boat} reduced={reduced} neon={neon} graphics="auto" read={idle} /></Suspense></div>
+        <div className="relative h-72 overflow-hidden rounded-3xl sm:h-[28rem]"><Suspense fallback={null}><Stage key={Object.values(boat).join()} world={worldById('emerald')} time="day" weather="clear" boat={boat} avatar={p.avatar} reduced={reduced} neon={neon} graphics="auto" read={idle} /></Suspense></div>
         <Panel>
           <div role="tablist" aria-label="Boat parts" className="mb-3 flex flex-wrap gap-1">{SLOTS.map(s => <button key={s.slot} type="button" role="tab" aria-selected={slot === s.slot} onClick={() => setSlot(s.slot)} className={`min-h-11 rounded-xl px-4 font-medium ${slot === s.slot ? 'bg-foam text-deep' : 'hover:bg-white/10'}`}>{s.name}</button>)}</div>
           <ul className="space-y-2">{COSMETICS.filter(c => c.slot === slot).map(c => {

@@ -9,6 +9,7 @@ import type { Moment } from '../../domain/game/course'
 import { inBand, laneBand, type Range } from '../../domain/game/cadence'
 import { levelFor } from '../../domain/progression/xp'
 import type { Metric } from '../../domain/telemetry/types'
+import { Portrait } from '../components/Portrait'
 import { Button, sourceTag } from '../components/kit'
 import { go, useApp, useAppState, useProfile, useReducedMotion, useRower } from '../context'
 import { useControls, type Action } from '../hooks/useControls'
@@ -72,7 +73,7 @@ function Game({ controller }: { controller: SessionController }) {
     <main className="fixed inset-0 touch-none select-none overflow-hidden" data-look={settings.play.look} data-phase={hud.phase} data-lane={hud.lane} data-progress={hud.progress.toFixed(3)}>
       <h1 className="sr-only">{plan.mode.label}</h1>
       <Suspense fallback={<div className="grid h-full place-items-center"><p className="text-xl text-mist">Preparing the water…</p></div>}>
-        <Stage world={world} time={plan.time} weather={plan.weather} boat={profile.boat} read={read} reduced={reduced} neon={settings.play.look === 'neon'} graphics={settings.play.graphics} />
+        <Stage world={world} time={plan.time} weather={plan.weather} boat={profile.boat} avatar={profile.avatar} read={read} reduced={reduced} neon={settings.play.look === 'neon'} graphics={settings.play.graphics} />
       </Suspense>
       {hud.phase === 'rowing' && !calm && <>
         <button type="button" tabIndex={-1} aria-label="Move left" className="absolute inset-y-0 left-0 w-1/2 !cursor-default outline-none" onPointerDown={() => controller.steer(-1)} />
@@ -98,7 +99,7 @@ function Game({ controller }: { controller: SessionController }) {
         <div className="mt-2.5 flex min-h-0 grow flex-col items-center gap-2 short:mt-1.5">
           {!calm && hud.phase === 'rowing' && <Next hud={hud} controller={controller} />}
           <div aria-live="polite" className="text-center">{hud.message && hud.phase !== 'paused' && <p key={hud.message.id} className={`rise max-w-xl rounded-2xl px-5 py-2 font-display text-2xl font-semibold sm:text-3xl short:text-xl ${hud.message.tone === 'good' ? 'bg-sun text-deep' : 'glass'}`}>{hud.message.text}</p>}</div>
-          {hud.chat && hud.phase !== 'paused' && <p key={hud.chat.text} className="rise flex max-w-xl items-center gap-3 rounded-2xl bg-deep/80 py-1.5 pl-1.5 pr-4 text-lg short:text-base tall:text-xl"><span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full font-display text-lg font-bold text-white" style={{ background: hud.chat.color }}>{hud.chat.who[0]}</span><span><b>{hud.chat.who}:</b> {hud.chat.text}</span></p>}
+          {hud.chat && hud.phase !== 'paused' && <p key={hud.chat.text} className="rise flex max-w-xl items-center gap-3 rounded-2xl bg-deep/80 py-1.5 pl-1.5 pr-4 text-lg short:text-base tall:text-xl"><Portrait avatar={hud.chat.avatar} background={hud.chat.color} size={42} /><span><b>{hud.chat.who}:</b> {hud.chat.text}</span></p>}
           {hud.caption && !hud.chat && hud.phase !== 'paused' && <p key={hud.caption} data-caption className="rise max-w-2xl rounded-xl bg-deep/70 px-4 py-1.5 text-center text-xl short:text-base tall:text-2xl">{hud.caption}</p>}
           {hud.phase === 'rowing' && !hud.rowing && <p className="glass px-4 py-1.5 text-lg">{hud.silent ? 'Waiting for strokes. The course waits too.' : 'Resting. The course waits for you.'}</p>}
         </div>

@@ -1,14 +1,16 @@
-import { BoxGeometry, CapsuleGeometry, Color, CylinderGeometry, Group, Mesh, MeshLambertMaterial, SphereGeometry } from 'three'
+import { BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshLambertMaterial, SphereGeometry } from 'three'
+import { DEFAULT_AVATAR, type Avatar } from '../../content/avatar'
 import { cosmeticById, type Boat } from '../../content/cosmetics'
 import type { Realm } from '../../content/worlds'
 import { bendable } from './bend'
+import { buildRower } from './rower'
 import { neonMaterial, withEdges } from './neon'
 import { buildCraft, buildHull, buildOar, buildWing, HULLS, merge, part } from './kit'
 
 export interface BoatModel { group: Group; setPhase(phase: number, effort: number): void; dispose(): void }
 
 /** Boat, oars and a faceless rower in a loose coat and cap. Rowers sit facing the stern, towards the camera. */
-export function createBoat(boat: Boat, ghost = false, neon = false, realm: Realm = 'river', color?: string): BoatModel {
+export function createBoat(boat: Boat, ghost = false, neon = false, realm: Realm = 'river', color?: string, avatar: Avatar = DEFAULT_AVATAR): BoatModel {
   const own = cosmeticById(boat.paint) ?? cosmeticById('paint-oak')!, paint = color ? { ...own, color, trim: '#f4ead2' } : own
   const shape = HULLS[boat.hull] ?? HULLS['hull-skiff']!
   const solid = neon ? neonMaterial(new Color('#ffffff'), { own: true, opacity: ghost ? 0.4 : 1 }) : bendable(new MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: ghost, opacity: ghost ? 0.38 : 1, depthWrite: !ghost, emissive: new Color(ghost ? '#8fe9ff' : '#000000'), emissiveIntensity: ghost ? 0.5 : 0 }))
@@ -37,21 +39,16 @@ export function createBoat(boat: Boat, ghost = false, neon = false, realm: Realm
   const seat = new Group(), torso = new Group()
   seat.add(torso)
   group.add(seat)
-  add(merge([
-    part(new CapsuleGeometry(0.34, 0.62, 4, 10), '#2c6e7a', [0, 0.52, 0], [1.05, 1, 0.8]),
-    part(new BoxGeometry(0.75, 0.12, 0.5), '#e9c46a', [0, 0.22, 0]),
-    part(new CylinderGeometry(0.1, 0.11, 0.2, 8), '#c58d67', [0, 1.02, 0]),
-    part(new SphereGeometry(0.25, 14, 10), '#c58d67', [0, 1.25, 0]),
-    part(new SphereGeometry(0.275, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), '#f4efe2', [0, 1.29, 0]),
-  ]), torso)
+  const body = buildRower(avatar)
+  add(body.torso, torso)
   const arms = [-1, 1].map(side => {
     const arm = new Group()
     arm.position.set(side * 0.36, 0.82, 0.05)
-    add(merge([part(new CapsuleGeometry(0.1, 0.62, 3, 7), '#2c6e7a', [0, 0, 0.36], 1, [Math.PI / 2, 0, 0]), part(new SphereGeometry(0.1, 8, 6), '#c58d67', [0, 0, 0.76])]), arm)
+    add(side < 0 ? body.arm : body.arm.clone(), arm)
     torso.add(arm)
     return arm
   })
-  const legs = add(merge([-0.2, 0.2].flatMap(x => [part(new CapsuleGeometry(0.12, 0.7, 3, 7), '#33424d', [x, 0.15, 0.55], 1, [Math.PI / 2 - 0.35, 0, 0])])), seat)
+  const legs = add(body.legs, seat)
 
   if (paint.id === 'paint-gold' && solid instanceof MeshLambertMaterial) solid.emissive.set('#5a4210')
   const pennant = cosmeticById(realm === 'river' ? boat.pennant : 'pennant-none')

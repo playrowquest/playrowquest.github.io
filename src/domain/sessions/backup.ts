@@ -1,3 +1,4 @@
+import { BEARDS, CLOTHS, DEFAULT_AVATAR, GLASSES, HAIRS, HEADS, OUTFITS, SKINS } from '../../content/avatar'
 import { COSMETICS, DEFAULT_BOAT, type Boat, type Slot } from '../../content/cosmetics'
 import { MISSIONS } from '../../content/missions'
 import { SKILLS } from '../../content/skills'
@@ -60,6 +61,11 @@ function profile(p: Json, now: number): Profile | null {
   for (const slot of Object.keys(DEFAULT_BOAT) as Slot[]) {
     const c = COSMETICS.find(x => x.slot === slot && x.id === boat[slot])
     if (c) (out.boat as Boat)[slot] = c.id
+  }
+  const look = obj(p.avatar), d = DEFAULT_AVATAR, ids = <T extends string>(list: readonly { id: T }[]) => list.map(x => x.id), colors = (list: { color: string }[]) => list.map(x => x.color)
+  out.avatar = {
+    skin: one(look.skin, colors(SKINS)) ?? d.skin, head: one(look.head, ids(HEADS)) ?? d.head, headColor: one(look.headColor, colors(CLOTHS)) ?? d.headColor, hairColor: one(look.hairColor, colors(HAIRS)) ?? d.hairColor,
+    beard: one(look.beard, ids(BEARDS)) ?? d.beard, glasses: one(look.glasses, ids(GLASSES)) ?? d.glasses, outfit: one(look.outfit, ids(OUTFITS)) ?? d.outfit, cloth: one(look.cloth, colors(CLOTHS)) ?? d.cloth, trim: one(look.trim, colors(CLOTHS)) ?? d.trim,
   }
   const q = obj(p.quest), done = obj(q.done), among = (v: unknown, ids: string[]) => list(v, 100).filter((x, i, a): x is string => ids.includes(x as string) && a.indexOf(x) === i)
   if (p.quest !== undefined) out.quest = {

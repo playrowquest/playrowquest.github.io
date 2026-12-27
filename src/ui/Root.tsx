@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { DEFAULT_AVATAR } from '../content/avatar'
 import { worldById, WORLDS } from '../content/worlds'
 import { completedIn, isWorldOpen } from '../domain/progression/profile'
 import { useAppState, useProfile, useReducedMotion, useRoute } from './context'
 import { useGamepadMenus } from './hooks/useControls'
+import { AvatarScreen } from './screens/AvatarScreen'
 import { Connect, DeviceLab } from './screens/Devices'
 import { Guide, News } from './screens/Guide'
 import { HowItWorks } from './screens/HowItWorks'
@@ -36,7 +38,7 @@ export function Root() {
   if (!home) return <div className="min-h-dvh" style={route === 'play' ? undefined : { background: 'linear-gradient(#0f3540, #071a1f 26rem)' }}>{render(route)}</div>
   return (
     <div data-look={neon ? 'neon' : 'natural'}>
-      <div className="fixed inset-0"><Suspense fallback={null}><Stage key={world.id} world={world} time={profile ? 'day' : 'dawn'} weather={profile ? 'clear' : 'petals'} boat={profile?.boat ?? { hull: 'hull-skiff', paint: 'paint-coral', wake: 'wake-foam', pennant: 'pennant-none' }} read={drift} reduced={reduced} neon={neon} graphics={graphics} /></Suspense>
+      <div className="fixed inset-0"><Suspense fallback={null}><Stage key={world.id} world={world} time={profile ? 'day' : 'dawn'} weather={profile ? 'clear' : 'petals'} boat={profile?.boat ?? { hull: 'hull-skiff', paint: 'paint-coral', wake: 'wake-foam', pennant: 'pennant-none' }} avatar={profile?.avatar ?? DEFAULT_AVATAR} read={drift} reduced={reduced} neon={neon} graphics={graphics} /></Suspense>
         <div className="absolute inset-0 bg-gradient-to-t from-deep/85 via-deep/25 to-deep/20" /></div>
       {profile ? <Menu /> : <Welcome />}
     </div>
@@ -56,6 +58,7 @@ function render(route: string) {
     case 'quest': return <QuestHub />
     case 'realm': return rest === 'deep' || rest === 'sky' ? <RealmPage key={rest} realm={rest} /> : null
     case 'guide': return <Guide />
+    case 'avatar': return <AvatarScreen />
     case 'making': return <HowItWorks />
     case 'news': return <News />
     case 'knob': return <Knob />

@@ -3,6 +3,13 @@ export interface Release { version: string; date: string; title: string; changes
 /** Newest first. The first entry is the version of the app; a test keeps it equal to package.json. */
 export const RELEASES: Release[] = [
   {
+    version: '1.8.0', date: '2026-12-27', title: 'Be yourself', changes: [
+      'Make your own avatar: skin, hair or headwear, beard, glasses, clothes and colours. You see it in every boat, submarine and glider.',
+      'Everything is free from the start, and “Surprise me” makes a look for you.',
+      'The companions in Lantern Quest have looks of their own.',
+    ],
+  },
+  {
     version: '1.7.0', date: '2026-12-27', title: 'Look inside', changes: [
       'New page, How it’s made: follow one stroke through the real code, explore the architecture, and make your first change.',
     ],

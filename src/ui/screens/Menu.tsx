@@ -1,18 +1,16 @@
-import { BarChart3, Bird, BookOpen, Compass, Fish, Ghost, HeartPulse, History, Lamp, Leaf, Map as MapIcon, Medal, Sailboat, Settings2, Sparkles, Target, Volume2, ShieldCheck, Waves } from 'lucide-react'
+import { BarChart3, Bird, BookOpen, Compass, Fish, Ghost, HeartPulse, History, Lamp, Leaf, Map as MapIcon, Medal, Sailboat, Settings2, Sparkles, Target, UserRound, Volume2, ShieldCheck, Waves } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { VERSION } from '../../content/releases'
 import { WORLDS } from '../../content/worlds'
 import { completedIn, isWorldOpen } from '../../domain/progression/profile'
 import { levelFor } from '../../domain/progression/xp'
+import { Portrait } from '../components/Portrait'
 import { Restore } from '../components/Restore'
 import { DeviceBadge, Bar, Button, Notice, Slider } from '../components/kit'
 import { go, useApp, useAppState, useProfile } from '../context'
 import { clock } from '../../domain/format'
 
 const COLORS = ['#ffd166', '#5fe0c8', '#ff8f70', '#8fb8ff', '#c79bff', '#9bd36a']
-export const Avatar = ({ name, color, size = 44 }: { name: string; color: string; size?: number }) => (
-  <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-display font-bold text-deep" style={{ background: color, width: size, height: size, fontSize: size * 0.5 }}>{name.slice(0, 1).toUpperCase()}</span>
-)
 
 const MODES = [
   { route: 'campaign', name: 'Adventure Campaign', what: 'Ten worlds, forty missions', icon: MapIcon },
@@ -26,6 +24,7 @@ const MODES = [
   { route: 'worlds-recovery', name: 'Recovery', what: 'Gentle and quiet', icon: Leaf },
 ]
 const LINKS = [
+  { route: 'avatar', name: 'Avatar', icon: UserRound },
   { route: 'guide', name: 'Guide', icon: BookOpen },
   { route: 'history', name: 'History', icon: History }, { route: 'analytics', name: 'Analytics', icon: BarChart3 }, { route: 'badges', name: 'Achievements', icon: Medal },
   { route: 'boathouse', name: 'Boathouse', icon: Sailboat }, { route: 'sound', name: 'Sound', icon: Volume2 }, { route: 'access', name: 'Comfort and access', icon: Settings2 }, { route: 'data', name: 'Data and privacy', icon: ShieldCheck },
@@ -40,7 +39,7 @@ export function Menu() {
     <main className="rise relative mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-4 pb-8 pt-4 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={() => go('profile')} className="glass flex min-h-14 items-center gap-3 py-2 pl-2 pr-4 text-left hover:border-sun/60">
-          <Avatar name={profile.name} color={profile.color} />
+          <Portrait avatar={profile.avatar} background={profile.color} />
           <span><span className="block max-w-32 truncate font-medium leading-tight xs:max-w-52">{profile.name}</span><span className="block text-mist">Level {level.level}</span></span>
         </button>
         <span className="glass"><DeviceBadge /></span>

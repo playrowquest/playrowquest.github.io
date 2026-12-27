@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
+import type { Avatar } from '../content/avatar'
 import type { Companion } from '../content/quests'
 import { worldById } from '../content/worlds'
 import type { Moment } from '../domain/game/course'
@@ -37,7 +38,7 @@ export interface Hud {
   /** What the coach is saying, for reading along. */
   caption: string | null
   /** What a companion just said, in Lantern Quest. */
-  chat: { who: string; color: string; text: string } | null
+  chat: { who: string; color: string; avatar: Avatar; text: string } | null
   questCount: number
   message: { id: number; text: string; tone: 'good' | 'info' } | null
 }
@@ -222,7 +223,7 @@ export class SessionController {
     const { party } = this.plan, now = this.d.clock.now()
     if (!party?.length || (now < this.chatUntil + 6000 && moment !== 'start')) return
     const c = party[this.chatTurn++ % party.length]!
-    this.chat = { who: c.name, color: c.color, text: c.lines[moment] }
+    this.chat = { who: c.name, color: c.color, avatar: c.avatar, text: c.lines[moment] }
     this.chatUntil = now + 6500
   }
 

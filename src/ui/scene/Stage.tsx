@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Color, Fog, Group, NoToneMapping, type PerspectiveCamera } from 'three'
+import type { Avatar } from '../../content/avatar'
 import { DEFAULT_BOAT, type Boat, cosmeticById } from '../../content/cosmetics'
 import { realmOf, type Time, type Weather, type World } from '../../content/worlds'
 import type { GameEngine } from '../../domain/game/engine'
@@ -22,13 +23,16 @@ export interface StageSource {
   ghostAt: number | null
   strokeRate: number
   /** Companions who travel alongside, by colour. */
-  party?: readonly { color: string }[]
+  party?: readonly { color: string; avatar: Avatar }[]
 }
 interface Props {
   world: World
   time: Time
   weather: Weather
   boat: Boat
+  avatar: Avatar
+  /** Looks at the rower instead of the river, for dressing up. */
+  closeup?: boolean
   /** Read every frame. Without an engine the boat drifts along by itself, for menus. */
   read: () => StageSource
   reduced: boolean
@@ -36,7 +40,7 @@ interface Props {
   graphics: 'auto' | 'high' | 'low'
 }
 
-function River({ world, time, weather, boat, read, reduced, neon, graphics }: Props) {
+function River({ world, time, weather, boat, avatar, closeup, read, reduced, neon, graphics }: Props) {
   const scene = useThree(s => s.scene)
   const setDpr = useThree(s => s.setDpr)
   const lanes = read().engine?.config.lanes ?? 3
@@ -56,10 +60,10 @@ function River({ world, time, weather, boat, read, reduced, neon, graphics }: Pr
       moments: playing ? new MomentsLayer(world, lanes, neon) : null, spray: new Spray(),
     }
   }, [world, realm, time, weather, half, lanes, playing, reduced, graphics, boat.wake, neon])
-  const boatModel = useMemo(() => createBoat(boat, false, neon, realm), [boat, neon, realm])
-  const ghostModel = useMemo(() => createBoat({ ...DEFAULT_BOAT, hull: boat.hull }, true, neon, realm), [boat.hull, neon, realm])
-  const party = read().party, partyKey = party?.map(p => p.color).join() ?? ''
-  const friends = useMemo(() => (partyKey ? partyKey.split(',').map(color => createBoat(DEFAULT_BOAT, false, neon, realm, color)) : []), [partyKey, neon, realm])
+  const boatModel = useMemo(() => createBoat(boat, false, neon, realm, undefined, avatar), [boat, neon, realm, avatar])
+  const ghostModel = useMemo(() => createBoat({ ...DEFAULT_BOAT, hull: boat.hull }, true, neon, realm, undefined, avatar), [boat.hull, neon, realm, avatar])
+  const party = read().party
+  const friends = useMemo(() => (party ?? []).map(f => createBoat(DEFAULT_BOAT, false, neon, realm, f.color, f.avatar)), [party, neon, realm])
 
   useEffect(() => {
     // Three.js scenes are configured by assignment.
@@ -124,6 +128,10 @@ function River({ world, time, weather, boat, read, reduced, neon, graphics }: Pr
     if (engine) {
       cam.position.set(x * 0.8 + sway, upright ? 8.6 : 5.4, upright ? 17 : 11.5)
       cam.lookAt(x * 0.7, upright ? -4.6 : size.height < 480 ? -1.6 : 1.1, -17)
+    } else if (closeup) {
+      const turn = reduced ? 0.45 : 0.45 + Math.sin(st.clock * 0.35) * 0.55
+      cam.position.set(Math.sin(turn) * 3.6, 2.25, 0.3 + Math.cos(turn) * 3.6)
+      cam.lookAt(0, 1.12, 0.15)
     } else {
       const wide = size.width > 900
       cam.position.set((wide ? -5.5 : -4) + sway, 2.7, upright ? 14 : 9)
