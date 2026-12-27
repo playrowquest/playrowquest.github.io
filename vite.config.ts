@@ -26,7 +26,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
-      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,woff2}'], maximumFileSizeToCacheInBytes: 4_000_000 },
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,woff2,mp3}'], maximumFileSizeToCacheInBytes: 4_000_000 },
       manifest: {
         name: 'RowQuest', short_name: 'RowQuest', description: 'A music-free rowing adventure', display: 'fullscreen',
         background_color: '#071a1f', theme_color: '#071a1f', start_url: './', icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }],

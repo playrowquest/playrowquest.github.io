@@ -2,7 +2,7 @@ import type { SimControls } from '../domain/telemetry/simulatedRower'
 import type { Ambience, Weather } from '../content/worlds'
 import type { Profile } from '../domain/progression/profile'
 import type { Session } from '../domain/sessions/types'
-import type { AudioSettings, Settings } from './settings'
+import type { AudioSettings, Settings, SoundId } from './settings'
 
 export interface CharacteristicInfo { uuid: string; properties: string[] }
 export interface ServiceInfo { uuid: string; characteristics: CharacteristicInfo[] }
@@ -56,14 +56,12 @@ export interface Ambient {
   duck(on: boolean): void
   splash(strength: number): void
   cue(c: Cue): void
+  /** Plays one kind of sound for a few seconds, so that a setting can be heard. */
+  preview(sound: SoundId): void
 }
-export interface VoiceInfo { id: string; name: string }
 export interface Voice {
-  unlock(): void
   configure(a: AudioSettings): void
-  voices(): VoiceInfo[]
-  onVoices(f: () => void): () => void
-  /** Resolves when the line has been spoken, or at once when there is no voice. */
+  /** Resolves when the line has been spoken, or at once when it cannot be. */
   say(text: string): Promise<void>
   stop(): void
 }

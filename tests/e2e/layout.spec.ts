@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { begin, demo, open } from './helpers'
 
 const SIZES = [[360, 640], [780, 360], [744, 1133], [820, 1180], [1180, 820], [1366, 1024], [1440, 900]] as const
-const ROUTES = ['menu', 'campaign', 'world-emerald', 'worlds-lane', 'skills', 'ghost', 'connect', 'lab', 'profile', 'badges', 'boathouse', 'history', 'analytics', 'sound', 'access', 'data']
+const ROUTES = ['menu', 'campaign', 'world-emerald', 'worlds-lane', 'skills', 'ghost', 'connect', 'lab', 'profile', 'badges', 'boathouse', 'history', 'analytics', 'sound', 'access', 'data', 'guide', 'news']
 
 for (const [width, height] of SIZES) {
   test(`A11: every screen fits ${width}x${height}, also with the largest text`, async ({ page }) => {
@@ -28,7 +28,7 @@ for (const [width, height] of SIZES) {
     await page.getByRole('button', { name: /Row for about/ }).click()
     await demo(page)
     const boxes = []
-    for (const name of ['Pause', 'Stop and save', 'Slower strokes', 'Quicker strokes']) {
+    for (const name of ['Pause', 'Stop and save', 'Turn sound off', 'Slower strokes', 'Quicker strokes']) {
       const b = (await page.getByRole('button', { name, exact: true }).boundingBox())!
       expect(b.width).toBeGreaterThanOrEqual(44); expect(b.height).toBeGreaterThanOrEqual(44)
       expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(width)
@@ -37,6 +37,9 @@ for (const [width, height] of SIZES) {
     }
     const rate = (await page.locator('[data-metric=strokeRate]').boundingBox())!, heart = (await page.locator('[data-metric=heartRate]').boundingBox())!
     expect(heart.x + heart.width).toBeLessThanOrEqual(width)
+    const score = (await page.locator('[data-score]').boundingBox())!
+    expect(score.x + score.width).toBeLessThanOrEqual(width)
+    for (const b of boxes.slice(0, 3)) expect(b.x + b.width).toBeLessThanOrEqual(score.x)
     const overlap = (a: typeof rate, b: typeof rate) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
     for (const b of boxes) { expect(overlap(b, rate)).toBe(false); expect(overlap(b, heart)).toBe(false) }
     await page.screenshot({ path: `test-results/play-${width}x${height}.png` })

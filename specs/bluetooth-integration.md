@@ -78,7 +78,7 @@ flowchart LR
 ```
 
 ## Machine faults
-`src/domain/bluetooth/quirks.ts` lists known faults by advertised name. A machine with a coarse stroke rate has it replaced by one timed from stroke counts. For live pace, the correction is also derived: distance claimed by pace is compared with the distance counter over at least 30 m and 12 s, and a ratio near 2 or near 1 sets the factor.
+`src/domain/bluetooth/quirks.ts` lists known faults by advertised name. A machine whose rate climbs from zero after a rest has its first strokes timed from the stroke count instead. For live pace, the correction is also derived: distance claimed by pace is compared with the distance counter over at least 30 m and 12 s, and a ratio near 2 or near 1 sets the factor.
 
 ## Estimates
 Used only when the machine sends no value, and always shown with "est.":

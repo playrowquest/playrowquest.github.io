@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve, dirname, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { lineId, SPOKEN, VOICES } from '../../src/content/spoken'
+import { RELEASES, VERSION } from '../../src/content/releases'
 
 const root = resolve('src')
 const files = (dir: string): string[] => readdirSync(dir).flatMap(f => {
@@ -16,6 +18,14 @@ const ALLOWED: Record<string, string[]> = {
   infrastructure: ['infrastructure', 'application', 'domain', 'content'],
   ui: ['ui', 'application', 'domain', 'content'],
 }
+
+describe('releases', () => {
+  it('keeps the version shown to players equal to the package version, newest first', () => {
+    expect(VERSION).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version)
+    const order = RELEASES.map(r => r.version.split('.').reduce((a, n) => a * 100 + Number(n), 0))
+    expect(order).toEqual([...order].sort((a, b) => b - a))
+  })
+})
 
 describe('architecture', () => {
   it('imports only point inward', () => {
@@ -40,9 +50,13 @@ describe('architecture', () => {
   })
   it('never builds HTML or code from text, and contacts nobody', () => {
     const risky = /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|https?:\/\/(?!localhost)[a-z]/
-    expect(all.filter(f => risky.test(f.text)).map(f => f.path)).toEqual([])
+    expect(all.filter(f => risky.test(f.path === 'infrastructure/audio/voice.ts' ? f.text.replace('fetch(file)', '') : f.text)).map(f => f.path)).toEqual([])
   })
   it('contains no oscillator loop, melody or media track', () => {
-    expect(all.filter(f => /<audio|new Audio\(|\.mp3|\.ogg/.test(f.text)).map(f => f.path)).toEqual([])
+    expect(all.filter(f => /<audio|new Audio\(|\.mp3|\.ogg|speechSynthesis/.test(f.text)).map(f => f.path)).toEqual(['infrastructure/audio/voice.ts'])
+  })
+  it('has a recording of every spoken line in every voice, and nothing else', () => {
+    for (const v of VOICES) expect(readdirSync(`public/voice/${v.id}`).sort()).toEqual(SPOKEN.map(l => `${lineId(l)}.mp3`).sort())
+    expect(readdirSync('public/voice').sort()).toEqual(VOICES.map(v => v.id).sort())
   })
 })

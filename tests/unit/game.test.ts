@@ -108,6 +108,11 @@ describe('GameEngine', () => {
     run(e, 10, row)
     expect(e.lane).toBe(1)
   })
+  it('holds the lane while the stroke rate is not known yet', () => {
+    const e = new GameEngine(config({ weights: { glint: 1 } }))
+    e.start(); run(e, 60, { ...row, strokeRate: 0 })
+    expect(e.lane).toBe(1)
+  })
   it('autopilot reaches the end with full accuracy', () => {
     const e = new GameEngine(config({ steering: 'auto' }))
     e.start(); run(e, 400, row)

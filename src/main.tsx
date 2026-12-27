@@ -6,7 +6,8 @@ import { HEART_RATE_SERVICE } from './domain/bluetooth/heartRate'
 import { MERACH_SERVICE } from './domain/bluetooth/quirks'
 import { uuid } from './domain/bluetooth/protocol'
 import { NoiseAmbient } from './infrastructure/audio/ambient'
-import { DeviceVoice } from './infrastructure/audio/voice'
+import { AudioOutput } from './infrastructure/audio/output'
+import { RecordedVoice } from './infrastructure/audio/voice'
 import { SimulatedLink } from './infrastructure/bluetooth/simulatedLink'
 import { bluetoothSupport, WebBluetoothLink } from './infrastructure/bluetooth/webBluetoothLink'
 import { browserClock, browserPlatform } from './infrastructure/platform/browser'
@@ -21,8 +22,9 @@ const speed = local ? Math.min(20, Math.max(1, Number(new URLSearchParams(locati
 const clock = browserClock(speed)
 const extraServices = [uuid(0x180a), uuid(0x180f), MERACH_SERVICE]
 
-const audio = new NoiseAmbient()
-const voice = new DeviceVoice(on => audio.duck(on))
+const output = new AudioOutput()
+const audio = new NoiseAmbient(output)
+const voice = new RecordedVoice(output, on => audio.duck(on))
 const app = new App({
   repository: new IndexedDbRepository(),
   fallback: new MemoryRepository(),
@@ -38,7 +40,7 @@ const app = new App({
 void app.init()
 
 // Safari only starts sound when a finger lifts, not when it lands, so listen for that everywhere.
-for (const event of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(event, () => { audio.unlock(); voice.unlock() }, { passive: true, capture: true })
+for (const event of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(event, () => audio.unlock(), { passive: true, capture: true })
 // Ask the browser not to clear saved progress when space runs low.
 void navigator.storage?.persist?.().catch(() => undefined)
 

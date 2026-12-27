@@ -1,6 +1,7 @@
-import { Download, Trash2, Volume2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Download, Play, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { SOUNDS, type SoundId } from '../../application/settings'
+import { VOICES } from '../../content/spoken'
 import { sessionsToCsv, sessionsToJson } from '../../domain/sessions/export'
 import { Restore } from '../components/Restore'
 import { Button, Choices, Page, Panel, Slider, Toggle } from '../components/kit'
@@ -11,28 +12,36 @@ const SOUND_NAMES: Record<SoundId, [string, string]> = {
   water: ['Flowing water', 'Rivers and canals'], splashes: ['Oar splashes', 'One for each stroke'], birds: ['Birds', 'Now and then, never on a beat'], wind: ['Wind', 'Open and high places'],
   rain: ['Rain', 'When it rains'], waves: ['Ocean waves', 'Coasts and islands'], forest: ['Forest', 'Leaves moving'], rush: ['Rush of speed', 'Wind and water that build with your flow'], interface: ['Game sounds', 'Water drops and wooden taps'],
 }
+const PERCENT = (v: number) => (v === 0 ? 'Off' : `${Math.round(v * 100)} %`)
+const SAMPLE = 'You showed up today.'
 export function SoundOptions() {
-  const app = useApp(), a = useAppState(s => s.settings.audio)
+  const app = useApp(), a = useAppState(s => s.settings.audio), { audio, voice } = app.ports
   const set = (patch: Partial<typeof a>) => app.change(s => ({ ...s, audio: { ...s.audio, ...patch } }))
-  return <>
-    <Toggle label="Silent mode" hint="No sound at all" checked={a.silent} onChange={silent => set({ silent })} />
-    <CoachOptions />
-    <Slider label="Volume" min={0} max={1} step={0.05} value={a.volume} show={`${Math.round(a.volume * 100)} %`} onChange={volume => set({ volume })} />
-    <div className="sm:grid sm:grid-cols-2 sm:gap-x-10">{SOUNDS.map(id => <Toggle key={id} label={SOUND_NAMES[id][0]} hint={SOUND_NAMES[id][1]} disabled={a.silent} checked={a.on[id]} onChange={v => set({ on: { ...a.on, [id]: v } })} />)}</div>
-  </>
-}
-function CoachOptions() {
-  const app = useApp(), a = useAppState(s => s.settings.audio), { voice } = app.ports
-  const [voices, setVoices] = useState(() => voice.voices())
-  useEffect(() => voice.onVoices(() => setVoices(voice.voices())), [voice])
-  const set = (patch: Partial<typeof a>) => app.change(s => ({ ...s, audio: { ...s.audio, ...patch } }))
-  return <>
-    <Choices label="Coach" value={a.coach} onChange={coach => set({ coach })} options={[{ value: 'full', name: 'Talks and cues' }, { value: 'short', name: 'Short cues' }, { value: 'off', name: 'Off' }]} hint="Spoken encouragement, never music. The words also appear on screen." />
-    {a.coach !== 'off' && <div className="flex flex-wrap items-end gap-2 py-2">
-      {voices.length > 0 && <label className="min-w-0 grow"><span className="mb-1 block font-medium">Voice</span><select id="coach-voice" value={a.voice ?? ''} onChange={e => set({ voice: e.target.value || null })} className="min-h-11 w-full rounded-xl border border-(--line) bg-deep px-3"><option value="">Best on this device</option>{voices.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>}
-      <Button disabled={a.silent} onClick={() => { voice.stop(); void voice.say('You showed up today. That was the hardest stroke, and it is already behind you.') }}><Volume2 aria-hidden size={18} />Hear it</Button>
-    </div>}
-  </>
+  const speak = () => { audio.unlock(); void voice.say(SAMPLE) }
+  return (
+    <div className="space-y-5">
+      <Toggle label="Sound" hint={a.silent ? 'Everything is silent' : 'Turn off for complete silence'} checked={!a.silent} onChange={on => { set({ silent: !on }); if (on) audio.preview('water') }} />
+      <fieldset disabled={a.silent} className={a.silent ? 'opacity-50' : ''}>
+        <legend className="mb-1 font-display text-2xl font-semibold">Coach</legend>
+        <Choices label="How much" value={a.coach} onChange={coach => set({ coach })} options={[{ value: 'full', name: 'Talks and cues' }, { value: 'short', name: 'Short cues' }, { value: 'off', name: 'Off' }]} hint="Spoken encouragement, never music. The words also appear on screen." />
+        {a.coach !== 'off' && <>
+          <Choices label="Voice" value={a.voice} onChange={v => { set({ voice: v }); speak() }} options={VOICES.map(v => ({ value: v.id, name: v.name }))} />
+          <Slider label="Coach volume" min={0} max={1} step={0.05} value={a.voiceVolume} show={PERCENT(a.voiceVolume)} onChange={voiceVolume => set({ voiceVolume })} />
+          <Button className="mt-1" onClick={speak}><Play aria-hidden size={18} />Hear the coach</Button>
+        </>}
+      </fieldset>
+      <fieldset disabled={a.silent} className={a.silent ? 'opacity-50' : ''}>
+        <legend className="mb-1 font-display text-2xl font-semibold">Water and nature</legend>
+        <Slider label="Nature volume" min={0} max={1} step={0.05} value={a.volume} show={PERCENT(a.volume)} onChange={volume => { set({ volume }); audio.preview('water') }} />
+        <ul className="sm:grid sm:grid-cols-2 sm:gap-x-10">{SOUNDS.map(id => (
+          <li key={id} className="flex items-center gap-2">
+            <Button look="quiet" className="-ml-2 px-3" aria-label={`Hear ${SOUND_NAMES[id][0].toLowerCase()}`} onClick={() => audio.preview(id)}><Play aria-hidden size={18} /></Button>
+            <div className="min-w-0 grow"><Toggle label={SOUND_NAMES[id][0]} hint={SOUND_NAMES[id][1]} disabled={a.silent} checked={a.on[id]} onChange={v => { set({ on: { ...a.on, [id]: v } }); if (v) audio.preview(id) }} /></div>
+          </li>
+        ))}</ul>
+      </fieldset>
+    </div>
+  )
 }
 export const Sound = () => <Page title="Sound" intro="A spoken coach, water, weather and nature. There is no music in RowQuest."><Panel><SoundOptions /></Panel></Page>
 
@@ -59,7 +68,7 @@ export function Access() {
         </Panel>
         <Panel title="Controls">
           <table className="w-full text-left"><thead><tr className="text-mist"><th className="py-2 pr-3 font-normal">Action</th><th className="pr-3 font-normal">Keyboard</th><th className="font-normal">Controller</th></tr></thead>
-            <tbody>{[['Change lane', '← → or A D, or a clicker', 'D-pad or stick'], ['Pause, resume', 'Space, P, Esc', 'Start'], ['Demo: stroke rate', '↑ ↓', 'D-pad up, down'], ['Demo: take a stroke', 'Enter', 'A'], ['Menus', 'Tab, Enter', 'D-pad, A, B']].map(r => <tr key={r[0]} className="border-t border-(--line)">{r.map((c, i) => <td key={i} className="py-2 pr-3">{c}</td>)}</tr>)}</tbody></table>
+            <tbody>{[['Change lane', '← → or A D, or a clicker', 'D-pad or stick'], ['Pause, resume', 'Space, P, Esc', 'Start'], ['Sound on, off', 'M', ''], ['Demo: stroke rate', '↑ ↓', 'D-pad up, down'], ['Demo: take a stroke', 'Enter', 'A'], ['Menus', 'Tab, Enter', 'D-pad, A, B']].map(r => <tr key={r[0]} className="border-t border-(--line)">{r.map((c, i) => <td key={i} className="py-2 pr-3">{c}</td>)}</tr>)}</tbody></table>
           <p className="mt-3 text-mist">On a touchscreen, tap the left or right side of the water. Everything else has a button.</p>
         </Panel>
       </div>

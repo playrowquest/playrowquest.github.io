@@ -17,13 +17,13 @@ Merach's manual says to connect other apps through FTMS and to look for `MRK-CRY
 
 | Value | Sent | Notes |
 |-------|------|-------|
-| Stroke count | Yes, within a second | Everything live is worked out from this |
-| Stroke rate | Only 0, 9, 18, 27... and seconds late | Not used. RowQuest times the strokes itself and labels the rate estimated |
+| Stroke count | Yes, within a second | |
+| Stroke rate | Yes, in whole strokes | Averaged over three strokes from zero, so the first three after a rest read too low and are not used |
 | Average stroke rate | Yes | |
 | Distance | Yes | Counts in steps of 10 m |
-| Live pace | Computed by the machine from that rough rate, and wrong by a factor of 2 | Not used. Estimated from timed strokes at 5 m a stroke, as the machine's distance does |
-| Average pace, power, average power, elapsed time | Yes | |
-| Resistance | Always 0 | Shown as not available |
+| Live pace | Yes, wrong by a factor of 2 | RowQuest corrects it, and keeps checking it against distance |
+| Average pace, power, average power, elapsed time | Yes | Pace and power follow stroke rate alone: they are identical at the lowest and highest resistance |
+| Resistance | Always 0, also in Merach's own channel (knob tested on a second Q1S, 27 December 2026) | Shown as not available; the knob cannot steer |
 | Heart rate | 0 without a sensor | Connect a strap separately |
 
 The version with a small monitor runs on two AAA batteries, has no Bluetooth button, and switches off after 4 minutes without rowing (Merach manual). It cannot be found or connected while it is off, or while another app holds the connection.

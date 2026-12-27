@@ -127,7 +127,7 @@ export class SessionController {
     if (!this.learned && engineWaits(this.engine, readings)) this.learnRhythm(readings, rowing)
     // The first strokes move the boat at once, before there is enough to measure a speed.
     const measured = boatSpeed(readings, rowing)
-    const input = { speed: measured || (rowing ? this.engine.config.cruise * 0.7 : 0), strokeRate: readings.strokeRate?.value ?? null, rowing }
+    const input = { speed: measured || (rowing ? this.engine.config.cruise * 0.7 : 0), strokeRate: readings.strokeRate?.value ?? (hub.warmingUp ? 0 : null), rowing }
     while (dt > 0) { this.engine.step(Math.min(dt, 0.05), input); dt -= 0.05 }
 
     const { engine } = this

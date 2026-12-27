@@ -1,6 +1,7 @@
 import type { Ambient, Cue } from '../../application/ports'
 import type { AudioSettings, SoundId } from '../../application/settings'
 import type { Ambience, Weather } from '../../content/worlds'
+import type { AudioOutput } from './output'
 
 /** Filter settings for each kind of moving air or water. Everything is shaped noise. */
 const BEDS: Record<'water' | 'wind' | 'rain' | 'waves' | 'forest' | 'rush', { type: BiquadFilterType; freq: number; q: number; gain: number; drift: number; every: number }> = {
@@ -24,26 +25,28 @@ export class NoiseAmbient implements Ambient {
   private settings: AudioSettings | null = null
   private strength = 0
   private ducked = false
+  private previewing: Bed | null = null
+  private previewTimer: ReturnType<typeof setTimeout> | null = null
   private wanted: Set<Bed | 'birds'> = new Set()
 
-  /** Browsers only allow sound after a press, so this is called from one. */
+  private readonly output: AudioOutput
+  constructor(output: AudioOutput) { this.output = output }
+
   unlock() {
-    if (this.settings?.silent) return
-    if (!this.ctx) {
-      try { this.ctx = new AudioContext() } catch { return }
-      this.master = this.ctx.createGain()
-      this.master.connect(this.ctx.destination)
-      this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 5, this.ctx.sampleRate)
-      const d = this.noise.getChannelData(0)
-      let brown = 0
-      for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; brown = (brown + 0.03 * w) / 1.03; d[i] = w * 0.35 + brown * 3 }
-      this.apply()
-    }
-    // iPadOS also uses 'interrupted', after a call or when the app was in the background.
-    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined)
+    const ctx = this.output.unlock()
+    if (!ctx || this.ctx) return
+    this.ctx = ctx
+    this.master = ctx.createGain()
+    this.master.gain.value = 0
+    this.master.connect(ctx.destination)
+    this.noise = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate)
+    const d = this.noise.getChannelData(0)
+    let brown = 0
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; brown = (brown + 0.03 * w) / 1.03; d[i] = w * 0.35 + brown * 3 }
+    this.apply()
   }
 
-  configure(a: AudioSettings) { this.settings = a; if (this.ctx) { if (!a.silent && this.ctx.state === 'suspended') void this.ctx.resume(); this.apply() } }
+  configure(a: AudioSettings) { this.settings = a; this.apply() }
 
   place(sounds: Ambience[] | null, weather: Weather | null, lively = false) {
     this.wanted = new Set(sounds ?? [])
@@ -60,6 +63,20 @@ export class NoiseAmbient implements Ambient {
     const rush = this.beds.get('rush')
     if (rush && this.ctx) rush.out.gain.setTargetAtTime(level, this.ctx.currentTime, 1.5)
   }
+  preview(sound: SoundId) {
+    this.unlock()
+    if (!this.settings || this.settings.silent) return
+    if (this.previewTimer !== null) clearTimeout(this.previewTimer)
+    this.previewing = null
+    this.apply()
+    if (sound === 'splashes') { for (const t of [0, 0.9, 1.8]) this.burst(1000, 0.7, 0.55, 0.45, t); return }
+    if (sound === 'birds') { this.chirp(); setTimeout(() => this.chirp(), 1100); return }
+    if (sound === 'interface') { this.play('checkpoint'); setTimeout(() => this.play('glint'), 700); setTimeout(() => this.play('glint'), 1000); return }
+    this.previewing = sound
+    this.apply()
+    this.previewTimer = setTimeout(() => { this.previewing = null; this.previewTimer = null; this.apply() }, 3500)
+  }
+
   duck(on: boolean) { this.ducked = on; this.level() }
   private level() {
     const { ctx, settings } = this
@@ -73,7 +90,7 @@ export class NoiseAmbient implements Ambient {
     if (!ctx || !settings) return
     this.level()
     for (const bed of Object.keys(BEDS) as Bed[]) {
-      const play = this.wanted.has(bed) && this.on(bed)
+      const play = (this.wanted.has(bed) && this.on(bed)) || (this.previewing === bed && !settings.silent)
       if (play && !this.beds.has(bed)) this.startBed(ctx, bed)
       if (!play && this.beds.has(bed)) this.stopBed(ctx, bed)
     }
@@ -92,7 +109,7 @@ export class NoiseAmbient implements Ambient {
     filter.Q.value = b.q
     level.gain.value = b.gain
     out.gain.value = 0
-    out.gain.setTargetAtTime(bed === 'rush' ? this.strength : 1, ctx.currentTime, 1.2)
+    out.gain.setTargetAtTime(bed === 'rush' && this.previewing !== 'rush' ? this.strength : 1, ctx.currentTime, this.previewing === bed ? 0.25 : 1.2)
     source.connect(filter).connect(level).connect(out).connect(this.master)
     source.start(0, Math.random() * 4)
     // Wander at random so that it breathes like weather and never repeats like a beat.
@@ -163,9 +180,10 @@ export class NoiseAmbient implements Ambient {
   }
 
   /** Short water and wood sounds, single events without pitch relations. */
-  cue(c: Cue) {
+  cue(c: Cue) { if (this.on('interface')) this.play(c) }
+  private play(c: Cue) {
     const { ctx } = this
-    if (!ctx || !this.on('interface')) return
+    if (!ctx) return
     switch (c) {
       case 'glint': this.sweep(ctx, ctx.currentTime, 480 + Math.random() * 160, 1150, 0.07, 0.14, this.master); break // a water drop
       case 'checkpoint': this.burst(420, 5, 0.14, 1.1); this.burst(1500, 0.5, 0.7, 0.2, 0.05); break

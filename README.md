@@ -19,6 +19,8 @@ To use it on a phone or tablet, host the `dist` folder on any static HTTPS site.
 - Bluetooth is tested against simulated devices and a recording, and has connected to a real Merach Q1S. Its readings have not been compared with the machine's display yet; the checklist is in the compatibility document.
 - Concept2 PM5 support is experimental: its byte layout comes from third-party code.
 
+The guide for players and the release notes are inside the app: [Guide](https://playrowquest.github.io/#guide), [What's new](https://playrowquest.github.io/#news).
+
 ## Develop
 | Command | What it does |
 |---------|--------------|

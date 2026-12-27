@@ -1,5 +1,6 @@
-import { BarChart3, Compass, Ghost, HeartPulse, History, Leaf, Map as MapIcon, Medal, Sailboat, Settings2, Sparkles, Target, Volume2, ShieldCheck, Waves } from 'lucide-react'
+import { BarChart3, BookOpen, Compass, Ghost, HeartPulse, History, Leaf, Map as MapIcon, Medal, Sailboat, Settings2, Sparkles, Target, Volume2, ShieldCheck, Waves } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { VERSION } from '../../content/releases'
 import { WORLDS } from '../../content/worlds'
 import { completedIn, isWorldOpen } from '../../domain/progression/profile'
 import { levelFor } from '../../domain/progression/xp'
@@ -22,6 +23,7 @@ const MODES = [
   { route: 'worlds-recovery', name: 'Recovery', what: 'Gentle and quiet', icon: Leaf },
 ]
 const LINKS = [
+  { route: 'guide', name: 'Guide', icon: BookOpen },
   { route: 'history', name: 'History', icon: History }, { route: 'analytics', name: 'Analytics', icon: BarChart3 }, { route: 'badges', name: 'Achievements', icon: Medal },
   { route: 'boathouse', name: 'Boathouse', icon: Sailboat }, { route: 'sound', name: 'Sound', icon: Volume2 }, { route: 'access', name: 'Comfort and access', icon: Settings2 }, { route: 'data', name: 'Data and privacy', icon: ShieldCheck },
 ]
@@ -61,6 +63,7 @@ export function Menu() {
         <nav aria-label="More" className="glass mt-2.5 flex flex-wrap px-1 py-1">
           {LINKS.map(({ route, name, icon: Icon }) => <Button key={route} look="quiet" className="px-3" onClick={() => go(route)}><Icon aria-hidden size={19} />{name}</Button>)}
         </nav>
+        <button type="button" onClick={() => go('news')} className="mt-2 min-h-11 px-1 text-mist underline underline-offset-4">Version {VERSION}: what’s new</button>
       </div>
     </main>
   )

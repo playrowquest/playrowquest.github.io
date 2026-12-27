@@ -17,7 +17,7 @@ It runs in the browser, stores everything locally, and needs no account, server 
 | P4 | Levels 1 to 100, achievements and cosmetics, all earned by playing. |
 | P5 | Workout history, analytics, JSON and CSV export, and full deletion of local data. |
 | P6 | Optional environmental sound with a switch per category and a silent mode. No music. |
-| P6b | Optional spoken coach: original motivational talks and short cues, captioned, using voices on the device. |
+| P6b | Optional spoken coach: original motivational talks and short cues, captioned, with two recorded natural voices that ship with the game. |
 | P7 | Pause and stop are always one press away. Losing the device pauses the game. |
 | P8 | Works offline after the first visit. Works on phone, tablet and desktop layouts. |
 

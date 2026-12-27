@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 
-export type Action = 'left' | 'right' | 'pause' | 'faster' | 'slower' | 'stroke'
+export type Action = 'left' | 'right' | 'pause' | 'faster' | 'slower' | 'stroke' | 'mute'
 const KEYS: Record<string, Action> = {
-  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'pause', KeyP: 'pause', Escape: 'pause',
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'pause', KeyP: 'pause', Escape: 'pause', KeyM: 'mute',
   // Presentation clickers and page turners, which can be strapped to a handle.
   PageUp: 'left', PageDown: 'right',
   ArrowUp: 'faster', ArrowDown: 'slower', Enter: 'stroke',

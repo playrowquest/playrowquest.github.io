@@ -1,17 +1,12 @@
 import { createStore } from 'zustand/vanilla'
+import { KNOB_END, KNOB_LOST, KNOB_WORDS } from '../content/spoken'
 import { shortUuid } from '../domain/bluetooth/names'
-import { findKnob, KNOB_STEPS, type KnobFinding, type KnobPacket, type KnobStep } from '../domain/bluetooth/knob'
+import { findKnob, KNOB_STEPS, type KnobFinding, type KnobPacket } from '../domain/bluetooth/knob'
 import type { TelemetryHub } from '../domain/telemetry/hub'
 import type { DeviceConnection } from './deviceConnection'
 import type { Clock, Platform, Voice } from './ports'
 
 export interface KnobState { phase: 'waiting' | 'turn' | 'hold' | 'done' | 'lost'; step: number; left: number; packets: number; channels: string[]; finding: KnobFinding | null }
-export const KNOB_WORDS: Record<KnobStep, { title: string; say: string }> = {
-  low: { title: 'Lowest', say: 'Good. I can feel your strokes. Set the knob to the lowest setting and row gently.' },
-  middle: { title: 'Middle', say: 'Turn the knob to the middle. Keep the same rhythm.' },
-  high: { title: 'Highest', say: 'Turn the knob to the highest setting. Same rhythm, take it easy.' },
-  lowAgain: { title: 'Lowest again', say: 'Last one. Turn the knob back to the lowest setting.' },
-}
 const TURN_SECONDS = 8
 const HOLD_SECONDS = 20
 
@@ -38,14 +33,14 @@ export class KnobTest {
   tick(): void {
     const s = this.store.getState(), now = this.d.clock.now()
     if (s.phase === 'done' || s.phase === 'lost') return
-    if (s.phase !== 'waiting' && this.d.rower.phase !== 'streaming') { this.store.setState({ phase: 'lost' }); this.speak('The connection was lost. You can stop rowing.'); return }
+    if (s.phase !== 'waiting' && this.d.rower.phase !== 'streaming') { this.store.setState({ phase: 'lost' }); this.speak(KNOB_LOST); return }
     if (s.phase === 'waiting') { if (this.d.rower.phase === 'streaming' && this.d.hub.isRowing(now)) this.turn(0, now); return }
     const left = Math.max(0, Math.ceil((this.until - now) / 1000))
     if (left !== s.left) this.store.setState({ left })
     if (now < this.until) return
     if (s.phase === 'turn') { this.until = now + HOLD_SECONDS * 1000; this.store.setState({ phase: 'hold', left: HOLD_SECONDS }) }
     else if (s.step + 1 < KNOB_STEPS.length) this.turn(s.step + 1, now)
-    else { this.store.setState({ phase: 'done', finding: findKnob(this.packets) }); this.speak('All done. Thank you. You can stop rowing.') }
+    else { this.store.setState({ phase: 'done', finding: findKnob(this.packets) }); this.speak(KNOB_END) }
   }
 
   private turn(step: number, now: number) {

@@ -7,8 +7,11 @@ const WINDOW_MS = 10000
 const ZERO_MS = 1500
 
 /** What is known about how a machine measures. */
-export interface MachineTraits { coarseRate: boolean; metresPerStroke: number | null }
-const PLAIN: MachineTraits = { coarseRate: false, metresPerStroke: null }
+export interface MachineTraits {
+  /** Strokes after a rest during which the reported rate is still climbing from zero and must not be believed. */
+  warmUpStrokes: number
+}
+const PLAIN: MachineTraits = { warmUpStrokes: 0 }
 const RATE_STROKES = 5
 
 interface Stored { value: number; source: Source; at: number }
@@ -28,21 +31,31 @@ export class TelemetryHub {
   private lastProgressAt = -Infinity
   private lastFrameAt = -Infinity
   private zeroSince: number | null = null
+  private strokesSinceRest = 0
+  private lastSource: Source = 'measured'
   private integrated = 0
   private integratedAt: number | null = null
 
   push(frame: Frame, source: Source, at: number): void {
+    this.lastSource = source
     if (METRICS.some(m => m !== 'heartRate' && frame[m] !== undefined)) this.lastFrameAt = at
-    if (frame.strokeCount !== undefined && this.track(this.strokes, frame.strokeCount, at)) this.lastProgressAt = at
+    const counted = this.strokes.at(-1)?.value
+    if (frame.strokeCount !== undefined && this.track(this.strokes, frame.strokeCount, at)) {
+      this.lastProgressAt = at
+      this.strokesSinceRest += frame.strokeCount - (counted ?? frame.strokeCount)
+    }
     if (frame.distance !== undefined && this.track(this.distances, frame.distance, at)) this.lastProgressAt = at
     if (frame.strokeCount === undefined && frame.distance === undefined && !this.stored.has('strokeCount') && !this.stored.has('distance')
       && (frame.strokeRate ?? 0) > 0) this.lastProgressAt = at
-    if (frame.strokeRate === 0) this.zeroSince ??= at
+    if (frame.strokeRate === 0) {
+      this.zeroSince ??= at
+      if (!this.isRowing(at)) this.strokesSinceRest = 0
+    }
     else if (frame.strokeRate !== undefined) this.zeroSince = null
     // A first packet cannot show movement yet, so a live stroke rate is believed until the idle time has passed.
     if (this.lastProgressAt === -Infinity && (frame.strokeRate ?? 0) > 0) this.lastProgressAt = at
     for (const metric of METRICS) {
-      if (this.traits.coarseRate && (metric === 'strokeRate' || metric === 'pace')) continue
+      if (this.warmingUp && (metric === 'strokeRate' || metric === 'pace')) { this.stored.delete(metric); continue }
       const value = frame[metric]
       if (value !== undefined && Number.isFinite(value)) this.stored.set(metric, { value, source, at })
     }
@@ -67,6 +80,9 @@ export class TelemetryHub {
     this.integratedAt = at
   }
 
+  /** True for the first strokes after a rest on a machine whose rate is not to be trusted yet. */
+  get warmingUp(): boolean { return this.strokesSinceRest < this.traits.warmUpStrokes }
+
   isRowing(now: number): boolean {
     if (this.zeroSince !== null && now - this.zeroSince >= ZERO_MS && this.lastProgressAt <= this.zeroSince) return false
     return now - this.lastProgressAt < IDLE_MS && now - this.lastFrameAt < STALE_MS
@@ -85,15 +101,12 @@ export class TelemetryHub {
     }
     const rowing = this.isRowing(now)
     if (!rowing && this.stored.has('strokeRate') && out.strokeRate) out.strokeRate = { ...out.strokeRate, value: 0 }
-    if (!rowing && this.traits.coarseRate && this.lastFrameAt > -Infinity && now - this.lastFrameAt < STALE_MS) out.strokeRate = { value: 0, source: 'estimated' }
+    if (!rowing && this.zeroSince !== null && now - this.lastFrameAt < STALE_MS) out.strokeRate = { value: 0, source: this.stored.get('strokeRate')?.source ?? this.lastSource }
     if (!rowing) { delete out.pace; delete out.power; return this.withDistance(out) }
 
-    if (!out.strokeRate) {
+    if (!out.strokeRate && !this.warmingUp) {
       const rate = this.strokeRate(now)
       if (rate !== null) out.strokeRate = { value: Math.round(rate * 2) / 2, source: 'estimated' }
-    }
-    if (!out.pace && this.traits.metresPerStroke && out.strokeRate && out.strokeRate.value > 0) {
-      out.pace = { value: paceFromSpeed((out.strokeRate.value / 60) * this.traits.metresPerStroke), source: 'estimated' }
     }
     if (!out.pace) {
       const speed = this.slope(this.distances, now)
@@ -140,6 +153,7 @@ export class TelemetryHub {
     this.integrated = 0
     this.integratedAt = null
     this.zeroSince = null
+    this.strokesSinceRest = 0
     this.traits = PLAIN
   }
 }

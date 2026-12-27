@@ -140,3 +140,41 @@ test('the knob test guides the player and gives a clear answer', async ({ page }
   await expect(page.getByRole('button', { name: 'Copy the result' })).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('sound: the coach and nature can be heard while setting them, and one press silences a row', async ({ page }) => {
+  await page.addInitScript(() => {
+    const started: number[] = []
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...a: [number?, number?, number?]) { started.push(this.buffer?.duration ?? 0); return start.apply(this, a) }
+    Object.assign(window, { started })
+  })
+  const errors = await begin(page)
+  const heard = () => page.evaluate(() => (window as unknown as { started: number[] }).started.splice(0))
+  /** Nature is cut from a five second noise; a recording has a length of its own. */
+  const voice = (list: number[]) => list.filter(d => d > 0.8 && d !== 5)
+  await open(page, 'sound')
+  await heard()
+  await page.getByRole('button', { name: 'Hear the coach' }).click()
+  await expect.poll(async () => voice(await heard()).length).toBe(1)
+  await page.getByText('Calm, a man').click()
+  await expect.poll(async () => voice(await heard()).length).toBe(1)
+  await page.getByRole('button', { name: 'Hear wind' }).click()
+  await expect.poll(async () => (await heard()).includes(5)).toBe(true)
+  await page.getByLabel('Coach volume').fill('0.3')
+  await expect(page.getByText('30 %')).toBeVisible()
+  await page.getByText('Turn off for complete silence').click()
+  await expect(page.getByRole('button', { name: 'Hear the coach' })).toBeDisabled()
+  await page.getByText('Everything is silent').click()
+  await expect.poll(async () => (await heard()).includes(5)).toBe(true)
+  await page.reload()
+  await expect(page.getByLabel('Coach volume')).toHaveValue('0.3')
+
+  await open(page, 'worlds-lane')
+  await page.getByRole('button', { name: /Row for about/ }).click()
+  await demo(page)
+  await page.getByRole('button', { name: 'Turn sound off' }).click()
+  await page.keyboard.press('KeyM')
+  await expect(page.getByRole('button', { name: 'Turn sound off' })).toBeVisible()
+  await expect.poll(async () => voice(await heard()).length, { timeout: 20_000 }).toBeGreaterThan(0)
+  expect(errors).toEqual([])
+})

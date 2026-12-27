@@ -1,56 +1,61 @@
-import type { Voice, VoiceInfo } from '../../application/ports'
+import type { Voice } from '../../application/ports'
 import type { AudioSettings } from '../../application/settings'
+import { lineId } from '../../content/spoken'
+import type { AudioOutput } from './output'
 
-/** Speaks with the voices already on the device, so it works offline and sends nothing anywhere. */
-export class DeviceVoice implements Voice {
+/** Plays the coach's recordings, which come with the game. A line without a recording stays a caption, never a robot. */
+export class RecordedVoice implements Voice {
   private settings: AudioSettings | null = null
-  private unlocked = false
-  /** Kept so that Safari does not discard an utterance, and its end event, half way. */
-  private current: SpeechSynthesisUtterance | null = null
+  private playing: { source: AudioBufferSourceNode; done: () => void } | null = null
+  private gain: GainNode | null = null
+  private generation = 0
+  private readonly loaded = new Map<string, Promise<AudioBuffer | null>>()
+  private readonly output: AudioOutput
   private readonly onSpeaking: (on: boolean) => void
-  constructor(onSpeaking: (on: boolean) => void) { this.onSpeaking = onSpeaking }
+  constructor(output: AudioOutput, onSpeaking: (on: boolean) => void) { this.output = output; this.onSpeaking = onSpeaking }
 
-  private get synth(): SpeechSynthesis | null { return 'speechSynthesis' in window ? window.speechSynthesis : null }
-
-  configure(a: AudioSettings) { this.settings = a; if (a.silent || a.coach === 'off') this.stop() }
-
-  /** iPad browsers only allow speech that began with a touch, so a silent one opens the way. */
-  unlock() {
-    if (this.unlocked || !this.synth) return
-    this.unlocked = true
-    const u = new SpeechSynthesisUtterance(' ')
-    u.volume = 0
-    this.synth.speak(u)
+  configure(a: AudioSettings) {
+    this.settings = a
+    if (this.gain) this.gain.gain.setTargetAtTime(a.voiceVolume * 1.5, this.gain.context.currentTime, 0.05)
+    if (a.silent) this.stop()
   }
 
-  voices(): VoiceInfo[] {
-    return (this.synth?.getVoices() ?? []).filter(v => v.lang.toLowerCase().startsWith('en')).map(v => ({ id: v.voiceURI, name: v.name.replace(/^Microsoft |^Google /, '') }))
-  }
-  onVoices(f: () => void) {
-    this.synth?.addEventListener?.('voiceschanged', f)
-    return () => this.synth?.removeEventListener?.('voiceschanged', f)
+  private load(ctx: AudioContext, text: string, voice: string): Promise<AudioBuffer | null> {
+    const file = `./voice/${voice}/${lineId(text)}.mp3`
+    let buffer = this.loaded.get(file)
+    if (!buffer) {
+      buffer = fetch(file).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(file)))).then(b => ctx.decodeAudioData(b)).catch(() => { this.loaded.delete(file); return null })
+      this.loaded.set(file, buffer)
+    }
+    return buffer
   }
 
-  say(text: string): Promise<void> {
-    const { synth, settings } = this
-    if (!synth || !settings || settings.silent || settings.volume === 0) return Promise.resolve()
-    return new Promise(resolve => {
-      const u = new SpeechSynthesisUtterance(text)
-      const all = synth.getVoices(), english = all.filter(v => v.lang.toLowerCase().startsWith('en'))
-      const voice = all.find(v => v.voiceURI === settings.voice) ?? english.find(v => /natural|premium|enhanced/i.test(v.name)) ?? english.find(v => v.default) ?? english[0]
-      if (voice) u.voice = voice
-      u.lang = voice?.lang ?? 'en'
-      u.rate = 0.94
-      u.volume = Math.min(1, settings.volume * 1.4)
-      // Some browsers forget to report the end. Never wait forever.
-      const limit = setTimeout(() => done(), 3000 + text.length * 110)
-      const done = () => { clearTimeout(limit); if (this.current === u) { this.current = null; this.onSpeaking(false) } resolve() }
-      u.onend = done
-      u.onerror = done
-      this.current = u
-      this.onSpeaking(true)
-      synth.speak(u)
+  async say(text: string): Promise<void> {
+    const { settings } = this, ctx = this.output.context()
+    this.stop()
+    if (!ctx || !settings || settings.silent || settings.voiceVolume === 0) return
+    const generation = this.generation
+    const buffer = await this.load(ctx, text, settings.voice)
+    if (!buffer || generation !== this.generation || ctx.state !== 'running') return
+    if (!this.gain) { this.gain = ctx.createGain(); this.gain.connect(ctx.destination) }
+    this.gain.gain.value = this.settings!.voiceVolume * 1.5
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(this.gain)
+    this.onSpeaking(true)
+    await new Promise<void>(resolve => {
+      const done = () => { if (this.playing?.source === source) { this.playing = null; this.onSpeaking(false) } resolve() }
+      this.playing = { source, done }
+      source.onended = done
+      source.start()
     })
   }
-  stop() { this.current = null; this.onSpeaking(false); this.synth?.cancel() }
+  stop() {
+    this.generation++
+    const p = this.playing
+    if (!p) return
+    p.source.onended = null
+    p.source.stop()
+    p.done()
+  }
 }

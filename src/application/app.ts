@@ -69,7 +69,7 @@ export class App {
       // A dedicated heart rate monitor wins over the rower's own reading.
       const f: Frame = { ...frame }
       if (this.heart.phase === 'streaming') delete f.heartRate
-      this.hub.traits = quirkFor(this.rower.store.getState().name)?.traits ?? { coarseRate: false, metresPerStroke: null }
+      this.hub.traits = quirkFor(this.rower.store.getState().name)?.traits ?? { warmUpStrokes: 0 }
       this.hub.push(f, source, at)
     }, 'This device does not offer rowing data that RowQuest understands. The Device Lab shows what it does offer.')
     this.heart = new DeviceConnection([heartProtocol], ports.clock, (frame, source, at) => this.hub.push(frame, source, at), 'This device does not broadcast heart rate.')

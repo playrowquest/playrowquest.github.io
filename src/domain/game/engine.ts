@@ -15,7 +15,7 @@ export interface EngineConfig extends CourseSpec {
 export interface EngineInput {
   /** Boat speed asked for by the rower, m/s. */
   speed: number
-  /** null when the machine gives no stroke rate. */
+  /** null when the machine gives no stroke rate; 0 when it is not known at this moment, which holds the lane. */
   strokeRate: number | null
   rowing: boolean
 }
@@ -164,7 +164,7 @@ export class GameEngine {
         if (m.kind === 'current') run.good += travelled * this.currentQuality(m, input.strokeRate)
         else if (input.rowing) {
           const value = m.measure === 'pace' ? input.speed * 10 : input.strokeRate
-          if (value !== null) run.samples.push(value)
+          if (value !== null && value > 0) run.samples.push(value)
         }
       }
       if (this.distance >= m.end) { this.running.delete(id); this.complete(m, run) }

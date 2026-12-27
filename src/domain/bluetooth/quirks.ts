@@ -11,10 +11,10 @@ export const MERACH_SERVICE = uuid(0xfff0)
 const QUIRKS: Quirk[] = [
   {
     match: /^MRK-CRYDN-/i, machine: 'Merach Q1S', paceFactor: 2, notSent: ['resistance'],
-    // Recorded stroke rates are only ever 0, 9, 18 or 27, seconds late, and pace is that number times 5 m a stroke.
-    traits: { coarseRate: true, metresPerStroke: 5 },
+    // The rate is an average of the last three strokes that starts from zero, so after a rest it reads 9, 18, 27.
+    traits: { warmUpStrokes: 4 },
     extra: { service: MERACH_SERVICE, characteristics: [uuid(0xfff1)] },
-    note: 'This rower only sends stroke rate in steps of 9 and a few seconds late, so RowQuest times your strokes itself and marks the result as estimated. It does not send the resistance setting.',
+    note: 'This rower reports its live pace twice as fast as its own distance shows, so RowQuest corrects it. It does not send the resistance knob.',
   },
 ]
 export const quirkFor = (name: string | null): Quirk | null => QUIRKS.find(q => q.match.test(name ?? '')) ?? null

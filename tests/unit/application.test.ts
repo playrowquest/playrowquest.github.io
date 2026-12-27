@@ -52,8 +52,8 @@ const make = (over: Partial<Ports> = {}) => {
   let id = 0
   return new App({
     repository: new IndexedDbRepository(), fallback: new MemoryRepository(), clock,
-    audio: { unlock() {}, configure() {}, place() {}, splash() {}, cue() {}, energy() {}, duck() {} },
-    voice: { unlock() {}, configure() {}, voices: () => [], onVoices: () => () => undefined, say: async t => { said.push(t) }, stop() {} },
+    audio: { unlock() {}, configure() {}, place() {}, splash() {}, cue() {}, energy() {}, duck() {}, preview() {} },
+    voice: { configure() {}, say: async t => { said.push(t) }, stop() {} },
     platform: { keepAwake() {}, saveFile: () => true, copy: async () => true, newId: () => `id-${Date.now()}-${id++}`, newSeed: () => 7 },
     support: async () => ({ ok: true }), rowerLink: () => link, heartLink: () => link, demoLink: () => { throw new Error('unused') }, ...over,
   })

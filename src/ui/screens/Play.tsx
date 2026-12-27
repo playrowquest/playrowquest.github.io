@@ -53,7 +53,9 @@ function Game({ controller }: { controller: SessionController }) {
   }, [app])
   useEffect(() => { if (hud.phase !== 'finished') return; const t = setTimeout(() => void finish(), 2200); return () => clearTimeout(t) }, [hud.phase, finish])
 
+  const mute = () => app.change(s => ({ ...s, audio: { ...s.audio, silent: !s.audio.silent } }))
   const act = (a: Action) => {
+    if (a === 'mute') return mute()
     if (a === 'pause') { if (hud.phase === 'rowing') controller.pause(); else if (hud.phase === 'paused') controller.resume(); else controller.start() }
     else if (a === 'left' || a === 'right') controller.steer(a === 'left' ? -1 : 1)
     else if (app.demo && a === 'stroke') app.demo.tap()
@@ -76,15 +78,16 @@ function Game({ controller }: { controller: SessionController }) {
 
       <div className="pointer-events-none absolute inset-0 flex flex-col p-2.5 sm:p-4 short:p-2">
         <div className="flex items-start gap-2.5">
-          <div className="pointer-events-auto flex gap-2">
-            {hud.phase === 'rowing' && <Button big className="px-4 short:min-h-12" aria-label="Pause" onClick={() => controller.pause()}><Pause aria-hidden size={26} /><span className="max-sm:sr-only">Pause</span></Button>}
-            <Button big className="px-4 short:min-h-12" aria-label="Stop and save" onClick={() => void finish()}><Square aria-hidden size={22} /><span className="max-sm:sr-only">Stop</span></Button>
+          <div className="pointer-events-auto flex gap-2 max-sm:gap-1.5">
+            {hud.phase === 'rowing' && <Button big className="px-4 max-sm:min-h-12 max-sm:px-3 short:min-h-12" aria-label="Pause" onClick={() => controller.pause()}><Pause aria-hidden size={26} /><span className="max-sm:sr-only">Pause</span></Button>}
+            <Button big className="px-4 max-sm:min-h-12 max-sm:px-3 short:min-h-12" aria-label="Stop and save" onClick={() => void finish()}><Square aria-hidden size={22} /><span className="max-sm:sr-only">Stop</span></Button>
+            <Button big className="px-4 max-sm:min-h-12 max-sm:px-3 short:min-h-12" aria-label={settings.audio.silent ? 'Turn sound on' : 'Turn sound off'} onClick={mute}>{settings.audio.silent ? <VolumeX aria-hidden size={24} /> : <Volume2 aria-hidden size={24} />}</Button>
           </div>
-          <div className="glass ml-auto flex items-center gap-4 px-4 py-2 sm:gap-6 short:py-1">
+          <div data-score className="glass ml-auto flex items-center gap-4 px-4 py-2 max-sm:gap-3 max-sm:px-3 max-sm:py-1.5 sm:gap-6 short:py-1">
             {scored && <><Small label="Score" value={hud.score.toLocaleString('en')} /><Flow hud={hud} /></>}
             {plan.mode.kind === 'explore' && <Small label="Lights found" value={String(hud.glints)} />}
             {hud.ghostGap !== null && <Small label={hud.ghostGap >= 0 ? 'Ahead of ghost' : 'Behind ghost'} value={`${Math.abs(Math.round(hud.ghostGap))} m`} />}
-            {!plan.engine.endless ? <Small label="To go" value={metres(Math.max(0, hud.remaining))} /> : !scored && plan.mode.kind !== 'explore' && <Small label="Recovery" value="Easy" />}
+            {!plan.engine.endless ? <div className={scored ? 'max-xs:hidden' : ''}><Small label="To go" value={metres(Math.max(0, hud.remaining))} /></div> : !scored && plan.mode.kind !== 'explore' && <Small label="Recovery" value="Easy" />}
           </div>
         </div>
         {!plan.engine.endless && <Course controller={controller} progress={hud.progress} ghost={controller.ghostAt === null ? null : controller.ghostAt / engine.length} />}
