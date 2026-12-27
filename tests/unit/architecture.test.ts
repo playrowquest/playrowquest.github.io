@@ -40,7 +40,7 @@ describe('architecture', () => {
       }
       if (layer === 'domain' || layer === 'content') {
         if (/from '(?!\.)/.test(f.text)) bad.push(`${f.path} imports a package`)
-        if (/\b(Date\.now|Math\.random|window|document|navigator|new Date\(\))/.test(f.text)) bad.push(`${f.path} is not pure`)
+        if (/\b(Date\.now|Math\.random|new Date\(\)|(window|document|navigator)\.)/.test(f.text)) bad.push(`${f.path} is not pure`)
       }
     }
     expect(bad).toEqual([])

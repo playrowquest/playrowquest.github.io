@@ -108,6 +108,14 @@ describe('GameEngine', () => {
     run(e, 10, row)
     expect(e.lane).toBe(1)
   })
+  it('gives each role a help that never costs points', () => {
+    const play = (perk?: 'reach' | 'steady' | 'smooth') => { const e = new GameEngine(config({ steering: 'manual', weights: { glint: 1 }, ...(perk ? { perk } : {}) })); e.start(); run(e, 400, row); return e }
+    const plain = play(), reach = play('reach'), steady = play('steady'), smooth = play('smooth')
+    expect(reach.tally.glints).toBeGreaterThan(plain.tally.glints)
+    expect(steady.score).toBeGreaterThanOrEqual(plain.score)
+    expect(smooth.score).toBeGreaterThanOrEqual(plain.score)
+    expect([plain, reach, steady, smooth].every(e => e.phase === 'finished')).toBe(true)
+  })
   it('holds the lane while the stroke rate is not known yet', () => {
     const e = new GameEngine(config({ weights: { glint: 1 } }))
     e.start(); run(e, 60, { ...row, strokeRate: 0 })

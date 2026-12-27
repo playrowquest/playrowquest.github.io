@@ -150,6 +150,7 @@ const FALL: Partial<Record<Weather, { count: number; color: string; size: number
   petals: { count: 260, color: '#ffc6d6', size: 20, fall: 1.5, sway: 2.6, streak: 0 },
   leaves: { count: 200, color: '#e08a35', size: 26, fall: 1.9, sway: 2.8, streak: 0 },
   fireflies: { count: 140, color: '#ffe58a', size: 24, fall: 0, sway: 1.2, streak: 0, glow: true },
+  bubbles: { count: 420, color: '#d8fbff', size: 13, fall: -2.4, sway: 0.7, streak: 0 },
   dust: { count: 260, color: '#f3d7a2', size: 13, fall: 0.3, sway: 3.5, streak: 0 },
 }
 export function createWeather(weather: Weather) {

@@ -5,6 +5,7 @@ import { bend, GLSL_BEND } from './bend'
 const LIGHTS: Record<string, [string, string]> = {
   emerald: ['#2dffb0', '#7ad7ff'], oasis: ['#ffb14a', '#38e8ff'], fjords: ['#5aa9ff', '#c8f4ff'], 'mountain-lake': ['#ff7ac0', '#8ab8ff'], tropics: ['#20ffd8', '#ffd75e'],
   autumn: ['#ff8a3c', '#ffe07a'], arctic: ['#9be8ff', '#b79bff'], future: ['#33e1ff', '#ff9a3d'], canyon: ['#ff6a4a', '#ffc46b'], golden: ['#ffc34d', '#5fd8ff'],
+  coral: ['#ff7a9c', '#5ff0ff'], sunken: ['#3fd0ff', '#8affd6'], clouds: ['#8fd4ff', '#ffd27a'], heights: ['#ff8a5c', '#d49bff'], vale: ['#6affb0', '#ffb86a'],
 }
 export const neonLights = (worldId: string) => (LIGHTS[worldId] ?? LIGHTS.future!).map(c => new Color(c)) as [Color, Color]
 

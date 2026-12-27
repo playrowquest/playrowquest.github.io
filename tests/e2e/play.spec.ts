@@ -178,3 +178,36 @@ test('sound: the coach and nature can be heard while setting them, and one press
   await expect.poll(async () => voice(await heard()).length, { timeout: 20_000 }).toBeGreaterThan(0)
   expect(errors).toEqual([])
 })
+
+test('Lantern Quest: choose a role, travel with a companion, bring lights home', async ({ page }) => {
+  const errors = await begin(page, 'Amal', '?speed=12')
+  await open(page, 'quest')
+  await page.getByRole('button', { name: 'Be a Scout' }).click()
+  await page.getByRole('button', { name: 'Set out', exact: true }).click()
+  await demo(page)
+  await expect(page.getByText(/^Idris:/)).toBeVisible()
+  await expect(page.locator('[data-quest]')).toContainText('/8')
+  await expect(page.getByText(/lights for the harbour/)).toBeVisible({ timeout: 50_000 })
+  await page.getByRole('button', { name: 'Back to the harbour' }).click()
+  await expect(page.getByRole('heading', { name: 'The Bread Run' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('the submarine and the glider follow the same strokes', async ({ page }) => {
+  const errors = await begin(page)
+  for (const [route, go] of [['realm-deep', /Dive in/], ['realm-sky', /Take off/]] as const) {
+    await open(page, route)
+    await page.getByRole('button', { name: go }).first().click()
+    if (route === 'realm-deep') await demo(page)
+    else await page.getByRole('button', { name: 'Start', exact: true }).click()
+    const main = page.locator('main')
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp')
+    await expect(main).toHaveAttribute('data-lane', '2')
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown')
+    // Rides shorter than five seconds are not kept.
+    await expect.poll(async () => Number(await main.getAttribute('data-progress'))).toBeGreaterThan(0.04)
+    await page.getByRole('button', { name: 'Stop and save' }).click()
+    await expect(page).toHaveURL(/results-/)
+  }
+  expect(errors).toEqual([])
+})

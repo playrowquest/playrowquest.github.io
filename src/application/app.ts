@@ -1,11 +1,12 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { DEFAULT_BOAT, type Boat } from '../content/cosmetics'
+import type { RoleId } from '../content/quests'
 import { HEART_RATE_MEASUREMENT, HEART_RATE_SERVICE, parseHeartRate } from '../domain/bluetooth/heartRate'
 import { quirkFor } from '../domain/bluetooth/quirks'
 import { PROTOCOLS } from '../domain/bluetooth/names'
 import type { RowerProtocol } from '../domain/bluetooth/protocol'
 import { normaliseComfort } from '../domain/game/cadence'
-import { applySession, createProfile, type Profile, type Rewards } from '../domain/progression/profile'
+import { applySession, companionsOf, createProfile, newQuest, restorePlace, type Profile, type Rewards } from '../domain/progression/profile'
 import type { XpAward } from '../domain/progression/xp'
 import { makeBackup, readBackup } from '../domain/sessions/backup'
 import type { Session } from '../domain/sessions/types'
@@ -86,7 +87,7 @@ export class App {
       this.store.setState({ persistent: false })
     }
     const settings = upgradeSettings(stored.settings)
-    this.store.setState({ settings, profiles: stored.profiles.map(p => ({ ...p, boat: { ...DEFAULT_BOAT, ...p.boat } })) })
+    this.store.setState({ settings, profiles: stored.profiles.map(p => ({ ...p, boat: { ...DEFAULT_BOAT, ...p.boat }, quest: { ...newQuest(), ...p.quest } })) })
     this.sound(settings)
     if (this.profile) this.store.setState({ sessions: await this.repository.sessions(this.profile.id) })
     const draft = await this.repository.draft()
@@ -119,6 +120,21 @@ export class App {
     const p = this.profile
     if (!p) return
     this.putProfile({ ...p, ...patch, comfort: normaliseComfort(patch.comfort ?? p.comfort), boat: { ...p.boat, ...patch.boat } })
+  }
+  // Lantern Quest
+  chooseRole(role: RoleId) { const p = this.profile; if (p) this.putProfile({ ...p, quest: { ...p.quest, role } }) }
+  /** Up to two companions come along. Choosing a third sends the first one home. */
+  toggleCompanion(id: string) {
+    const p = this.profile
+    if (!p || !companionsOf(p.quest).some(c => c.id === id)) return
+    const party = p.quest.party.includes(id) ? p.quest.party.filter(x => x !== id) : [...p.quest.party, id].slice(-2)
+    this.putProfile({ ...p, quest: { ...p.quest, party } })
+  }
+  rebuild(placeId: string): boolean {
+    const p = this.profile, quest = p && restorePlace(p.quest, placeId)
+    if (!p || !quest) return false
+    this.putProfile({ ...p, quest })
+    return true
   }
   private putProfile(next: Profile) {
     this.store.setState(s => ({ profiles: s.profiles.map(p => (p.id === next.id ? next : p)) }))
@@ -185,7 +201,7 @@ export class App {
   /** The best score on this course so far, for players who like to see one. */
   bestScore(mode: Session['mode'], except?: string): number | null {
     if (!this.profile?.showRecords) return null
-    const same = this.state.sessions.filter(s => s.id !== except && s.result.score !== null && s.mode.kind === mode.kind && s.mode.worldId === mode.worldId && s.mode.missionId === mode.missionId && s.mode.skillId === mode.skillId && Math.round(s.mode.minutes) === Math.round(mode.minutes))
+    const same = this.state.sessions.filter(s => s.id !== except && s.result.score !== null && s.mode.kind === mode.kind && s.mode.worldId === mode.worldId && s.mode.missionId === mode.missionId && s.mode.skillId === mode.skillId && s.mode.questId === mode.questId && Math.round(s.mode.minutes) === Math.round(mode.minutes))
     return same.length ? Math.max(...same.map(s => s.result.score!)) : null
   }
   prepare(choice: Choice): SessionController {
@@ -228,8 +244,8 @@ export class App {
     const history = this.state.sessions
     const day = new Date(done.session.startedAt).toDateString()
     const today = history.filter(s => new Date(s.startedAt).toDateString() === day).reduce((a, s) => a + s.duration, 0)
-    const mission = done.session.mode.missionId
-    const first = !!mission && done.session.completed && !(profile.missions[mission]?.completions ?? 0)
+    const { missionId: mission, questId: quest } = done.session.mode
+    const first = done.session.completed && ((!!mission && !(profile.missions[mission]?.completions ?? 0)) || (!!quest && !(profile.quest.done[quest] ?? 0)))
     const { award, session } = withXp(done, today, first)
     const { profile: next, rewards } = applySession(profile, session, history, done.checkpoint)
     this.store.setState({ sessions: [session, ...history], outcome: { sessionId: session.id, award, rewards } })

@@ -1,12 +1,20 @@
+import { REALM_WORLDS } from './realms'
+
 export type PropKind =
   | 'pine' | 'broadleaf' | 'palm' | 'blossom' | 'cypress' | 'rock' | 'pillar' | 'iceberg' | 'reeds' | 'cactus'
+  | 'coral' | 'seafan' | 'kelp' | 'column' | 'ruin' | 'mushroom' | 'castle'
   | 'cottage' | 'mudhouse' | 'boathouse' | 'longhouse' | 'pavilion' | 'lighthouse' | 'tower' | 'pylon' | 'igloo' | 'arch'
-export type Weather = 'clear' | 'mist' | 'rain' | 'snow' | 'petals' | 'leaves' | 'fireflies' | 'dust'
+export type Weather = 'clear' | 'mist' | 'rain' | 'snow' | 'petals' | 'leaves' | 'fireflies' | 'dust' | 'bubbles'
+export type Obstacle = 'rock' | 'log' | 'ice' | 'buoy' | 'jelly' | 'cloud'
 export type Time = 'dawn' | 'day' | 'sunset' | 'night'
 export type Ambience = 'water' | 'birds' | 'wind' | 'rain' | 'waves' | 'forest'
 
+/** What carries the player: a boat on water, a submarine below it, or a glider above the clouds. */
+export type Realm = 'river' | 'deep' | 'sky'
+
 export interface World {
   id: string
+  realm?: Realm
   name: string
   tagline: string
   /** Bank colours from the water's edge up to the heights. */
@@ -17,7 +25,7 @@ export interface World {
   ridge: { color: string; height: number; sharp: number }
   props: { kind: PropKind; density: number; tint?: string }[]
   landmark: PropKind
-  obstacle: 'rock' | 'log' | 'ice' | 'buoy'
+  obstacle: Obstacle
   ambience: Ambience[]
   card: { sky: [string, string]; accent: string }
 }
@@ -95,4 +103,7 @@ export const WORLDS: World[] = [
   },
 ]
 
-export const worldById = (id: string): World => WORLDS.find(w => w.id === id) ?? WORLDS[0]!
+/** The campaign rivers and every other place. */
+export const ALL_WORLDS: World[] = [...WORLDS, ...REALM_WORLDS]
+export const worldById = (id: string): World => ALL_WORLDS.find(w => w.id === id) ?? WORLDS[0]!
+export const realmOf = (w: World): Realm => w.realm ?? 'river'

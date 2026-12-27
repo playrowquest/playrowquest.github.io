@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Compass, Ghost, HeartPulse, History, Leaf, Map as MapIcon, Medal, Sailboat, Settings2, Sparkles, Target, Volume2, ShieldCheck, Waves } from 'lucide-react'
+import { BarChart3, Bird, BookOpen, Compass, Fish, Ghost, HeartPulse, History, Lamp, Leaf, Map as MapIcon, Medal, Sailboat, Settings2, Sparkles, Target, Volume2, ShieldCheck, Waves } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { VERSION } from '../../content/releases'
 import { WORLDS } from '../../content/worlds'
@@ -16,6 +16,9 @@ export const Avatar = ({ name, color, size = 44 }: { name: string; color: string
 
 const MODES = [
   { route: 'campaign', name: 'Adventure Campaign', what: 'Ten worlds, forty missions', icon: MapIcon },
+  { route: 'quest', name: 'Lantern Quest', what: 'Companions, quests, a town', icon: Lamp },
+  { route: 'realm-deep', name: 'Deep Dive', what: 'A submarine on the reef', icon: Fish },
+  { route: 'realm-sky', name: 'Sky Glide', what: 'Wings between islands', icon: Bird },
   { route: 'worlds-lane', name: 'Lane Challenge', what: 'Steer by stroke rate', icon: Waves },
   { route: 'worlds-explore', name: 'Free Exploration', what: 'No timer, no score', icon: Compass },
   { route: 'ghost', name: 'Ghost Race', what: 'Row beside an earlier you', icon: Ghost },
@@ -42,7 +45,7 @@ export function Menu() {
         </button>
         <span className="glass"><DeviceBadge /></span>
       </header>
-      <div className="mt-auto pt-[16vh] lg:max-w-[46rem]">
+      <div className="mt-auto pt-[8vh] lg:max-w-[46rem]">
         <h1 className="text-7xl font-bold sm:text-8xl">RowQuest</h1>
         <p className="mb-6 mt-2 max-w-md text-xl">Next up: {completedIn(profile, current.id) ? 'carry on through' : 'set out for'} {current.name}.</p>
         {draft && (
@@ -54,7 +57,7 @@ export function Menu() {
         {!persistent && <div className="mb-4"><Notice tone="warn">This browser is not letting RowQuest save. You can play, but progress will be gone when you close the page.</Notice></div>}
         <nav aria-label="Play" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {MODES.map(({ route, name, what, icon: Icon }, i) => (
-            <button key={route} type="button" onClick={() => go(route)} className={`flex min-h-28 flex-col justify-between rounded-2xl border p-4 text-left transition-colors ${i === 0 ? 'border-transparent bg-sun text-deep hover:bg-[#ffdc8a]' : 'border-(--line) bg-(--glass) hover:border-sun/70'}`}>
+            <button key={route} type="button" onClick={() => go(route)} className={`flex min-h-24 flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-colors ${i === 0 ? 'border-transparent bg-sun text-deep hover:bg-[#ffdc8a]' : 'border-(--line) bg-(--glass) hover:border-sun/70'}`}>
               <Icon aria-hidden size={26} className={i === 0 ? '' : 'text-sun'} />
               <span><span className="block font-display text-2xl font-semibold leading-none">{name}</span><span className={`mt-1 block leading-tight ${i === 0 ? '' : 'text-mist'}`}>{what}</span></span>
             </button>

@@ -61,7 +61,7 @@ describe('a doctored backup', () => {
       app: 'RowQuest', kind: 'backup', version: 1,
       profiles: [
         { id: '../../x', name: 'no' },
-        { id: 'ok', name: 'x'.repeat(5000), color: 'url(https://evil.example/x)', xp: 1e308, comfort: { low: -9, high: 'a' }, missions: { 'emerald-1': { stars: 99, completions: -4, checkpoint: 7 }, constructor: {}, fake: {} }, badges: { launch: 'x', fake: 1 }, boat: { hull: 'paint-gold', paint: '<b>' }, visited: ['mars', 'oasis'] },
+        { id: 'ok', name: 'x'.repeat(5000), color: 'url(https://evil.example/x)', xp: 1e308, comfort: { low: -9, high: 'a' }, missions: { 'emerald-1': { stars: 99, completions: -4, checkpoint: 7 }, constructor: {}, fake: {} }, badges: { launch: 'x', fake: 1 }, boat: { hull: 'paint-gold', paint: '<b>' }, visited: ['mars', 'oasis'], quest: { role: 'king', lights: -5, places: ['dock', 'dock', 'moon'], party: ['idris', 'idris', 'safa', 'mina'], done: { 'first-lamp': 1e99, fake: 1 }, goals: 7 } },
       ],
       sessions: [
         { id: 's', profileId: 'ok', startedAt: 9e99, mode: { kind: 'lane', worldId: 'oasis', label: 7, minutes: -1 }, duration: 'x', samples: [{ t: 1 }, { t: 1 }, { t: 0 }, 'x', { t: 2, pace: 0, heartRate: 9999 }], totals: { pace: { value: 'x', source: 'measured' }, power: { value: 5, source: 'lie' } }, extra: 'dropped' },
@@ -73,6 +73,7 @@ describe('a doctored backup', () => {
     const p = b.profiles[0]!
     expect(p).toMatchObject({ id: 'ok', color: '#ffd166', xp: 1e7, visited: ['oasis'], boat: { hull: 'hull-skiff', paint: 'paint-oak' } })
     expect(p.name).toHaveLength(24)
+    expect(p.quest).toEqual({ role: null, lights: 0, places: ['dock'], party: ['idris', 'safa'], done: { 'first-lamp': 100000 }, goals: [] })
     expect(p.missions).toEqual({ 'emerald-1': { stars: 3, completions: 0, checkpoint: 0.95 } })
     expect(Object.keys(p.badges)).toEqual(['launch'])
     expect(b.sessions).toHaveLength(1)

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { COSMETICS } from '../../src/content/cosmetics'
+import { COMPANIONS, PLACES, QUEST_BONUS, QUESTS } from '../../src/content/quests'
 import { MISSIONS, missionsOf } from '../../src/content/missions'
-import { WORLDS } from '../../src/content/worlds'
+import { ALL_WORLDS, WORLDS } from '../../src/content/worlds'
 import { ACHIEVEMENTS } from '../../src/domain/progression/achievements'
-import { applySession, canVisit, createProfile, isMissionOpen, isWorldOpen } from '../../src/domain/progression/profile'
+import { applySession, canVisit, companionsOf, createProfile, isQuestOpen, restorePlace, isMissionOpen, isWorldOpen } from '../../src/domain/progression/profile'
 import { awardXp, levelFor, xpForNext } from '../../src/domain/progression/xp'
 import { samplesToCsv, sessionsToCsv, sessionsToJson } from '../../src/domain/sessions/export'
 import { ghostDistance, Recorder } from '../../src/domain/sessions/recorder'
@@ -110,5 +111,40 @@ describe('recorder and export', () => {
     expect(line).toContain(`"'=HYPERLINK(""x""), nice"`)
     expect(JSON.parse(sessionsToJson([session()], 0)).sessions[0].totals.heartRate).toBeNull()
     expect(samplesToCsv(session({ samples: [{ t: 0, course: 0, strokeRate: 20, pace: null, power: null, heartRate: null, distance: 1 }] }))).toContain('0,20,,,,1')
+  })
+})
+
+describe('Lantern Quest', () => {
+  const p = createProfile('p', 'A', '#ffffff', 0)
+  const travel = (questId: string, glints: number, completed = true) => session({ id: questId + glints, completed, mode: { kind: 'quest', label: 'Q', worldId: 'vale', questId, seed: 1, lanes: 3, minutes: 4 }, result: { ...session().result, tally: { ...tally, glints }, xp: 50 } })
+  it('is made of real places, people and reachable goals', () => {
+    for (const q of QUESTS) expect(ALL_WORLDS.some(w => w.id === q.worldId)).toBe(true)
+    for (const x of PLACES) if (x.companion) expect(COMPANIONS.some(c => c.id === x.companion)).toBe(true)
+    expect(new Set(ALL_WORLDS.map(w => w.id)).size).toBe(ALL_WORLDS.length)
+    expect(WORLDS).toHaveLength(10)
+  })
+  it('brings lights home, with a gift for the goal, and opens the next quest', () => {
+    const { profile, rewards } = applySession(p, travel('first-lamp', 9), [], 0)
+    expect(rewards.quest).toEqual({ lights: 9 + QUEST_BONUS, goalMet: true })
+    expect(profile.quest).toMatchObject({ lights: 19, done: { 'first-lamp': 1 }, goals: ['first-lamp'] })
+    expect(isQuestOpen(p, 'bread-run')).toBe(false)
+    expect(isQuestOpen(profile, 'bread-run')).toBe(true)
+    expect(p.quest.lights).toBe(0)
+  })
+  it('keeps the lights of a journey that ends early, and completes a quest whose goal was missed', () => {
+    expect(applySession(p, travel('first-lamp', 5, false), [], 0).profile.quest).toMatchObject({ lights: 5, done: {} })
+    expect(applySession(p, travel('first-lamp', 2), [], 0).profile.quest).toMatchObject({ lights: 2, done: { 'first-lamp': 1 }, goals: [] })
+  })
+  it('rebuilds the town once, only with enough lights, and meets new companions', () => {
+    const q = { ...p.quest, lights: 30 }
+    expect(restorePlace(q, 'lighthouse')).toBeNull()
+    const next = restorePlace(q, 'dock')!
+    expect(next).toMatchObject({ lights: 10, places: ['dock'], party: ['idris', 'safa'] })
+    expect(restorePlace(next, 'dock')).toBeNull()
+    expect(companionsOf(next).map(c => c.id)).toEqual(['idris', 'safa'])
+  })
+  it('gives enough lights to rebuild everything within a few evenings', () => {
+    const goals = QUESTS.reduce((a, q) => a + QUEST_BONUS + (q.goal.kind === 'glints' ? q.goal.count : 6), 0)
+    expect(PLACES.reduce((a, x) => a + x.cost, 0)).toBeLessThan(goals * 4)
   })
 })

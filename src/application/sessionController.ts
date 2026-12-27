@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
+import type { Companion } from '../content/quests'
 import { worldById } from '../content/worlds'
 import type { Moment } from '../domain/game/course'
 import { comfortAround, type Range } from '../domain/game/cadence'
@@ -35,6 +36,9 @@ export interface Hud {
   ghostGap: number | null
   /** What the coach is saying, for reading along. */
   caption: string | null
+  /** What a companion just said, in Lantern Quest. */
+  chat: { who: string; color: string; text: string } | null
+  questCount: number
   message: { id: number; text: string; tone: 'good' | 'info' } | null
 }
 
@@ -63,6 +67,10 @@ export class SessionController {
   private readonly coach: Coach
   private topFlow = 1
   private nearly = false
+  private chat: Hud['chat'] = null
+  private chatUntil = 0
+  private chatTurn = 0
+  private resting = false
   private rhythm: number[] = []
   private rhythmAt = -1
   learned = false
@@ -92,7 +100,8 @@ export class SessionController {
     this.d.platform.keepAwake(true)
     this.d.demo()?.set({ rowing: true })
     this.engine.start()
-    this.say(this.plan.goal, 'info')
+    if (this.plan.quest) this.companion('start')
+    else this.say(this.plan.goal, 'info')
     this.coach.cue('start', 0)
     this.refresh()
   }
@@ -136,6 +145,8 @@ export class SessionController {
     if (engine.phase === 'rowing') {
       if (this.strokeTaken(readings)) this.d.audio.splash(Math.min(1, input.speed / 4))
       this.advise()
+      if (!rowing && !this.resting && engine.activeTime > 10) this.companion('rest')
+      this.resting = !rowing
       this.d.audio.energy(rowing ? Math.min(1, (engine.speed / engine.config.cruise) * (0.35 + (engine.flow - 1) * 0.3)) : 0)
       if (engine.flow > this.topFlow) { this.topFlow = engine.flow; this.coach.cue('flow', engine.activeTime) }
       if (!this.nearly && engine.progress > 0.9) { this.nearly = true; this.coach.cue('nearly', engine.activeTime) }
@@ -191,10 +202,12 @@ export class SessionController {
         audio.cue('checkpoint')
         if (!this.plan.engine.endless) this.checkpoint = this.engine.progress
         this.say('Checkpoint', 'good')
+        this.companion('checkpoint')
         this.coach.cue('checkpoint', this.engine.activeTime)
         break
       case 'moment':
         audio.cue('good')
+        if (e.quality > 0.8) this.companion('good')
         if (e.kind === 'rhythm' && e.quality > 0.9) this.coach.cue('even', this.engine.activeTime)
         this.say(e.quality > 0.9 ? (e.kind === 'rhythm' ? 'Beautifully even' : 'Right in the current') : 'Nicely held', 'good')
         break
@@ -202,6 +215,15 @@ export class SessionController {
       case 'missed': audio.cue('missed'); break
       case 'finish': audio.cue('finish'); this.coach.cue('finish', this.engine.activeTime, true); break
     }
+  }
+
+  /** Companions take turns, and never talk over each other. */
+  private companion(moment: keyof Companion['lines']) {
+    const { party } = this.plan, now = this.d.clock.now()
+    if (!party?.length || (now < this.chatUntil + 6000 && moment !== 'start')) return
+    const c = party[this.chatTurn++ % party.length]!
+    this.chat = { who: c.name, color: c.color, text: c.lines[moment] }
+    this.chatUntil = now + 6500
   }
 
   private say(text: string, tone: 'good' | 'info', seconds = 4) {
@@ -225,6 +247,7 @@ export class SessionController {
       current: current && { moment: current, target: e.targetFor(current), left: (current.end - e.distance) / (current.end - current.start || 1) },
       next: next && { moment: next, target: e.targetFor(next), seconds: (next.start - e.distance) / pace },
       ghostGap: this.ghostAt === null ? null : e.distance - this.ghostAt,
+      chat: this.chat && now < this.chatUntil ? this.chat : null, questCount: this.plan.quest ? e.tally[this.plan.quest.goal.kind] : 0,
       message: this.message, caption: this.coach.caption,
     }
   }

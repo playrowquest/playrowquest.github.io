@@ -3,6 +3,14 @@ export interface Release { version: string; date: string; title: string; changes
 /** Newest first. The first entry is the version of the app; a test keeps it equal to package.json. */
 export const RELEASES: Release[] = [
   {
+    version: '1.6.0', date: '2026-12-27', title: 'Under the sea, above the clouds', changes: [
+      'Deep Dive: pilot a submarine through a coral garden and a sunken city.',
+      'Sky Glide: fly between floating islands on wings that beat with your strokes.',
+      'Lantern Quest: choose a role, travel with companions, help people over river, sea and sky, and rebuild a harbour town with the lights you bring home.',
+      'All of it steers the way you already know, in Natural or Neon.',
+    ],
+  },
+  {
     version: '1.5.0', date: '2026-12-27', title: 'A real voice', changes: [
       'The coach now speaks with natural recorded voices. Choose a woman’s or a man’s.',
       'Separate volume for the coach and for nature, and a button to hear every sound.',

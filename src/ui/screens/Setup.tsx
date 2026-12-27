@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CloudFog, CloudRain, CloudSun, Leaf, Lock, Moon, Play as PlayIcon, Snowflake, Sparkles, Sun, Sunrise, Sunset, Wind, type LucideIcon } from 'lucide-react'
+import { Check, ChevronRight, CloudFog, CloudRain, CloudSun, Leaf, Lock, Moon, Play as PlayIcon, Snowflake, Sparkles, Sun, Sunrise, Sunset, Waves, Wind, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { Choice } from '../../application/plan'
 import { missionsOf } from '../../content/missions'
@@ -16,8 +16,8 @@ export function useStart() {
   return (choice: Choice) => { app.prepare(choice); go('play') }
 }
 export const TIME_ICON: Record<Time, LucideIcon> = { dawn: Sunrise, day: Sun, sunset: Sunset, night: Moon }
-export const WEATHER_ICON: Record<Weather, LucideIcon> = { clear: CloudSun, mist: CloudFog, rain: CloudRain, snow: Snowflake, petals: Leaf, leaves: Leaf, fireflies: Sparkles, dust: Wind }
-const WEATHER_NAME: Record<Weather, string> = { clear: 'Clear', mist: 'Mist', rain: 'Rain', snow: 'Snow', petals: 'Petals', leaves: 'Leaves', fireflies: 'Fireflies', dust: 'Warm wind' }
+export const WEATHER_ICON: Record<Weather, LucideIcon> = { clear: CloudSun, mist: CloudFog, rain: CloudRain, snow: Snowflake, petals: Leaf, leaves: Leaf, fireflies: Sparkles, dust: Wind, bubbles: Waves }
+const WEATHER_NAME: Record<Weather, string> = { clear: 'Clear', mist: 'Mist', rain: 'Rain', snow: 'Snow', petals: 'Petals', leaves: 'Leaves', fireflies: 'Fireflies', dust: 'Warm wind', bubbles: 'Bubbles' }
 const TIME_NAME: Record<Time, string> = { dawn: 'Dawn', day: 'Day', sunset: 'Sunset', night: 'Night' }
 
 const COPY = {

@@ -1,7 +1,8 @@
 import { COSMETICS, DEFAULT_BOAT, type Boat, type Slot } from '../../content/cosmetics'
 import { MISSIONS } from '../../content/missions'
 import { SKILLS } from '../../content/skills'
-import { WORLDS } from '../../content/worlds'
+import { COMPANIONS, PLACES, questById, QUESTS, ROLES } from '../../content/quests'
+import { ALL_WORLDS } from '../../content/worlds'
 import { normaliseComfort } from '../game/cadence'
 import { ACHIEVEMENTS } from '../progression/achievements'
 import { createProfile, type Profile } from '../progression/profile'
@@ -10,7 +11,7 @@ import type { ModeKind, Sample, Session, Total, TotalKey } from './types'
 
 export interface Backup { profiles: Profile[]; sessions: Session[] }
 export const MAX_BACKUP_CHARACTERS = 60_000_000
-const MODES: ModeKind[] = ['lane', 'campaign', 'explore', 'ghost', 'skill', 'recovery']
+const MODES: ModeKind[] = ['lane', 'campaign', 'explore', 'ghost', 'skill', 'recovery', 'quest']
 const SOURCES: Source[] = ['measured', 'estimated', 'simulated']
 const TOTALS: TotalKey[] = ['distance', 'strokes', 'strokeRate', 'pace', 'power', 'heartRate', 'resistance']
 
@@ -55,21 +56,26 @@ function profile(p: Json, now: number): Profile | null {
     out.missions[m.id] = { stars: Math.floor(num(v.stars, 0, 3, 0)), completions: Math.floor(num(v.completions, 0, 1e5, 0)), checkpoint: num(v.checkpoint, 0, 0.95, 0) }
   }
   for (const a of ACHIEVEMENTS) if (Object.hasOwn(badges, a.id)) out.badges[a.id] = num(badges[a.id], 0, now, now)
-  out.visited = WORLDS.map(w => w.id).filter(w => list(p.visited, 100).includes(w))
+  out.visited = ALL_WORLDS.map(w => w.id).filter(w => list(p.visited, 100).includes(w))
   for (const slot of Object.keys(DEFAULT_BOAT) as Slot[]) {
     const c = COSMETICS.find(x => x.slot === slot && x.id === boat[slot])
     if (c) (out.boat as Boat)[slot] = c.id
+  }
+  const q = obj(p.quest), done = obj(q.done), among = (v: unknown, ids: string[]) => list(v, 100).filter((x, i, a): x is string => ids.includes(x as string) && a.indexOf(x) === i)
+  if (p.quest !== undefined) out.quest = {
+    role: one(q.role, ROLES.map(r => r.id)), lights: Math.floor(num(q.lights, 0, 1e6, 0)), places: among(q.places, PLACES.map(x => x.id)), goals: among(q.goals, QUESTS.map(x => x.id)), party: among(q.party, COMPANIONS.map(c => c.id)).slice(0, 2),
+    done: Object.fromEntries(QUESTS.filter(x => Object.hasOwn(done, x.id)).map(x => [x.id, Math.floor(num(done[x.id], 0, 1e5, 0))])),
   }
   return out
 }
 
 function session(s: Json, now: number): Session | null {
-  const key = id(s.id), profileId = id(s.profileId), mode = obj(s.mode), kind = one(mode.kind, MODES), worldId = one(mode.worldId, WORLDS.map(w => w.id))
+  const key = id(s.id), profileId = id(s.profileId), mode = obj(s.mode), kind = one(mode.kind, MODES), worldId = one(mode.worldId, ALL_WORLDS.map(w => w.id))
   if (!key || !profileId || !kind || !worldId) return null
   const totals = obj(s.totals), sources = obj(s.sources), result = obj(s.result), tally = obj(result.tally)
   const count = (v: unknown) => Math.floor(num(v, 0, 1e6, 0))
   const total = (v: unknown): Total | null => { const t = obj(v), value = maybe(t.value, -1e4, 1e8), source = one(t.source, SOURCES); return value !== null && source ? { value, source } : null }
-  const missionId = one(mode.missionId, MISSIONS.map(m => m.id)), skillId = one(mode.skillId, SKILLS.map(k => k.id))
+  const missionId = one(mode.missionId, MISSIONS.map(m => m.id)), skillId = one(mode.skillId, SKILLS.map(k => k.id)), questId = typeof mode.questId === 'string' ? questById(mode.questId)?.id : undefined
   let last = -1
   const samples = list(s.samples, 43200).flatMap((v): Sample[] => {
     const x = obj(v), t = num(x.t, 0, 43200, -1)
@@ -79,7 +85,7 @@ function session(s: Json, now: number): Session | null {
   })
   return {
     id: key, profileId, startedAt: num(s.startedAt, 0, now, now), device: text(s.device, 80), duration: num(s.duration, 0, 86400, 0), restTime: num(s.restTime, 0, 86400, 0), completed: s.completed === true,
-    mode: { kind, worldId, label: text(mode.label, 80) || 'Row', seed: count(mode.seed), lanes: mode.lanes === 5 ? 5 : 3, minutes: num(mode.minutes, 0, 1440, 5), ...(missionId ? { missionId } : {}), ...(skillId ? { skillId } : {}) },
+    mode: { kind, worldId, label: text(mode.label, 80) || 'Row', seed: count(mode.seed), lanes: mode.lanes === 5 ? 5 : 3, minutes: num(mode.minutes, 0, 1440, 5), ...(missionId ? { missionId } : {}), ...(skillId ? { skillId } : {}), ...(questId ? { questId } : {}) },
     totals: Object.fromEntries(TOTALS.map(k => [k, total(totals[k])])) as Session['totals'],
     sources: Object.fromEntries(METRICS.flatMap((m: Metric) => { const v = one(sources[m], SOURCES); return v ? [[m, v]] : [] })),
     samples,

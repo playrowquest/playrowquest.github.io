@@ -2,6 +2,7 @@ import { Compass, Download, Medal, Sailboat, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { cosmeticById } from '../../content/cosmetics'
 import { missionsOf } from '../../content/missions'
+import { questById } from '../../content/quests'
 import { worldById } from '../../content/worlds'
 import { clock, metres } from '../../domain/format'
 import { ACHIEVEMENTS } from '../../domain/progression/achievements'
@@ -33,6 +34,7 @@ export function Results({ id, fresh }: { id: string; fresh: boolean }) {
   if (!s) return <Page title="Session" back="history"><p className="text-lg">This session is not here any more.</p></Page>
   const level = levelFor(profile.xp), world = worldById(s.mode.worldId)
   const nextMission = s.mode.missionId && s.completed ? missionsOf(world.id)[missionsOf(world.id).findIndex(m => m.id === s.mode.missionId) + 1] : undefined
+  const quest = s.mode.questId ? questById(s.mode.questId) : undefined
   const previous = s.result.score === null ? null : app.bestScore(s.mode, s.id)
   const t = s.totals, first = outcome?.rewards
   return (
@@ -45,6 +47,7 @@ export function Results({ id, fresh }: { id: string; fresh: boolean }) {
             <Bar value={level.level === 100 ? 1 : level.into / level.needed} label="Progress to next level" />
             <dl className="my-4 grid grid-cols-[1fr_auto] gap-y-1">{([['Taking part', outcome.award.participation], ['Skill', outcome.award.skill], ['Exploring', outcome.award.exploration], ['First time on this mission', outcome.award.mission]] as const).filter(([, v]) => v > 0).map(([k, v]) => <div key={k} className="contents"><dt className="text-mist">{k}</dt><dd className="figures text-right text-xl">{v}</dd></div>)}</dl>
             {outcome.award.restSuggested && <p className="mb-3 rounded-xl bg-zone/15 px-4 py-3">That is plenty for one day. Time-based XP is done until tomorrow, so rest well.</p>}
+            {quest && first?.quest && <div className="mb-3 rounded-xl bg-sun/15 px-4 py-3"><p className="text-lg font-medium">+{first.quest.lights} lights for the harbour{first.quest.goalMet ? ', with a gift for reaching the goal' : ''}</p>{s.completed && <p className="mt-1"><span className="text-mist">{quest.giver}:</span> “{quest.done}”</p>}</div>}
             <ul className="space-y-2">
               {previous !== null && (s.result.score ?? 0) > previous && <Reward icon={<Medal aria-hidden />} text="Your best score on this course" />}
               {first!.levelAfter > first!.levelBefore && <Reward icon={<Sailboat aria-hidden />} text={`You reached level ${first!.levelAfter}`} />}
@@ -54,7 +57,8 @@ export function Results({ id, fresh }: { id: string; fresh: boolean }) {
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
               {nextMission && isMissionOpen(profile, nextMission.id) && <Button look="primary" onClick={() => start({ kind: 'campaign', missionId: nextMission.id })}>Next: {nextMission.name}</Button>}
-              {choice && <Button look={nextMission ? 'plain' : 'primary'} onClick={() => start(choice)}>{s.completed ? 'Row it again' : 'Carry on'}</Button>}
+              {quest && <Button look="primary" onClick={() => go('quest')}>Back to the harbour</Button>}
+              {choice && <Button look={nextMission || quest ? 'plain' : 'primary'} onClick={() => start(choice)}>{s.completed ? 'Row it again' : 'Carry on'}</Button>}
               <Button onClick={() => go('menu')}>Done</Button>
             </div>
           </Panel>

@@ -9,6 +9,7 @@ import { Knob } from './screens/Knob'
 import { Menu, Welcome } from './screens/Menu'
 import { Access, Data, Sound } from './screens/Options'
 import { Play } from './screens/Play'
+import { QuestHub, RealmPage } from './screens/Quest'
 import { Badges, Boathouse, Profiles } from './screens/Progress'
 import { Analytics, HistoryScreen, Results } from './screens/Results'
 import { Campaign, GhostRace, Missions, Skills, Worlds } from './screens/Setup'
@@ -51,6 +52,8 @@ function render(route: string) {
     case 'skills': return <Skills />
     case 'ghost': return <GhostRace />
     case 'connect': return <Connect />
+    case 'quest': return <QuestHub />
+    case 'realm': return rest === 'deep' || rest === 'sky' ? <RealmPage key={rest} realm={rest} /> : null
     case 'guide': return <Guide />
     case 'news': return <News />
     case 'knob': return <Knob />

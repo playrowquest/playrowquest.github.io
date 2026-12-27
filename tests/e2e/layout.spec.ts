@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { begin, demo, open } from './helpers'
 
 const SIZES = [[360, 640], [780, 360], [744, 1133], [820, 1180], [1180, 820], [1366, 1024], [1440, 900]] as const
-const ROUTES = ['menu', 'campaign', 'world-emerald', 'worlds-lane', 'skills', 'ghost', 'connect', 'lab', 'profile', 'badges', 'boathouse', 'history', 'analytics', 'sound', 'access', 'data', 'guide', 'news']
+const ROUTES = ['menu', 'campaign', 'world-emerald', 'worlds-lane', 'skills', 'ghost', 'connect', 'lab', 'profile', 'badges', 'boathouse', 'history', 'analytics', 'sound', 'access', 'data', 'guide', 'news', 'quest', 'realm-deep', 'realm-sky']
 
 for (const [width, height] of SIZES) {
   test(`A11: every screen fits ${width}x${height}, also with the largest text`, async ({ page }) => {

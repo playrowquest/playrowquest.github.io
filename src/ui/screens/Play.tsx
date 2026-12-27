@@ -2,8 +2,10 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Flag, Gamepad2, Minus
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import type { Hud, SessionController } from '../../application/sessionController'
-import { worldById } from '../../content/worlds'
+import { GOAL_WORDS } from '../../content/quests'
+import { realmOf, worldById, type Realm } from '../../content/worlds'
 import { clock, formatMetric, metres } from '../../domain/format'
+import type { Moment } from '../../domain/game/course'
 import { inBand, laneBand, type Range } from '../../domain/game/cadence'
 import { levelFor } from '../../domain/progression/xp'
 import type { Metric } from '../../domain/telemetry/types'
@@ -12,6 +14,7 @@ import { go, useApp, useAppState, useProfile, useReducedMotion, useRower } from 
 import { useControls, type Action } from '../hooks/useControls'
 import { SupportNotice, useDemo } from './Devices'
 import { SoundOptions } from './Options'
+import { QuestTracker } from './Quest'
 import { LookChoice } from './Setup'
 
 const Stage = lazy(() => import('../scene/Stage'))
@@ -62,7 +65,7 @@ function Game({ controller }: { controller: SessionController }) {
     else if (app.demo && demo) app.demo.set({ rate: Math.min(34, Math.max(14, demo.rate + (a === 'faster' ? 1 : -1))) })
   }
   useControls(act, panel === null)
-  const read = useCallback(() => ({ engine: controller.engine, ghostAt: controller.ghostAt, strokeRate: controller.hud.getState().readings.strokeRate?.value ?? (controller.hud.getState().rowing ? 20 : 0) }), [controller])
+  const read = useCallback(() => ({ ...(controller.plan.party ? { party: controller.plan.party } : {}), engine: controller.engine, ghostAt: controller.ghostAt, strokeRate: controller.hud.getState().readings.strokeRate?.value ?? (controller.hud.getState().rowing ? 20 : 0) }), [controller])
   const world = worldById(plan.mode.worldId)
 
   return (
@@ -91,10 +94,12 @@ function Game({ controller }: { controller: SessionController }) {
           </div>
         </div>
         {!plan.engine.endless && <Course controller={controller} progress={hud.progress} ghost={controller.ghostAt === null ? null : controller.ghostAt / engine.length} />}
+        {plan.quest && <div className="mt-2 short:mt-1"><QuestTracker title={plan.quest.title} count={hud.questCount} goal={plan.quest.goal.count} words={GOAL_WORDS[plan.quest.goal.kind]} /></div>}
         <div className="mt-2.5 flex min-h-0 grow flex-col items-center gap-2 short:mt-1.5">
           {!calm && hud.phase === 'rowing' && <Next hud={hud} controller={controller} />}
           <div aria-live="polite" className="text-center">{hud.message && hud.phase !== 'paused' && <p key={hud.message.id} className={`rise max-w-xl rounded-2xl px-5 py-2 font-display text-2xl font-semibold sm:text-3xl short:text-xl ${hud.message.tone === 'good' ? 'bg-sun text-deep' : 'glass'}`}>{hud.message.text}</p>}</div>
-          {hud.caption && hud.phase !== 'paused' && <p key={hud.caption} data-caption className="rise max-w-2xl rounded-xl bg-deep/70 px-4 py-1.5 text-center text-xl short:text-base tall:text-2xl">{hud.caption}</p>}
+          {hud.chat && hud.phase !== 'paused' && <p key={hud.chat.text} className="rise flex max-w-xl items-center gap-3 rounded-2xl bg-deep/80 py-1.5 pl-1.5 pr-4 text-lg short:text-base tall:text-xl"><span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full font-display text-lg font-bold text-white" style={{ background: hud.chat.color }}>{hud.chat.who[0]}</span><span><b>{hud.chat.who}:</b> {hud.chat.text}</span></p>}
+          {hud.caption && !hud.chat && hud.phase !== 'paused' && <p key={hud.caption} data-caption className="rise max-w-2xl rounded-xl bg-deep/70 px-4 py-1.5 text-center text-xl short:text-base tall:text-2xl">{hud.caption}</p>}
           {hud.phase === 'rowing' && !hud.rowing && <p className="glass px-4 py-1.5 text-lg">{hud.silent ? 'Waiting for strokes. The course waits too.' : 'Resting. The course waits for you.'}</p>}
         </div>
         <Dash hud={hud} controller={controller} calm={calm} pacer={settings.play.pacer && !reduced && hud.phase === 'rowing'} />
@@ -148,6 +153,8 @@ function Course({ controller, progress, ghost }: { controller: SessionController
   )
 }
 
+/** The same moments, in the words of each realm. */
+const REALM_WORDS: Record<Realm, Partial<Record<Moment['kind'], string>>> = { river: {}, deep: { rhythm: 'Even passage' }, sky: { current: 'Tailwind', rhythm: 'Even passage' } }
 const KIND = { glint: ['Lights', Lightbulb], current: ['Current', Waves], rhythm: ['Rhythm gate', AudioWaveform], checkpoint: ['Checkpoint', Flag], obstacle: ['', Flag] } as const
 /** Says in words and arrows what is coming and what to do about it. */
 function Next({ hud, controller }: { hud: Hud; controller: SessionController }) {
@@ -164,7 +171,7 @@ function Next({ hud, controller }: { hud: Hud; controller: SessionController }) 
     hint = steering === 'cadence' ? (move < 0 ? 'Slower strokes to go left' : 'Quicker strokes to go right') : steering === 'auto' ? 'The boat is moving over' : move < 0 ? 'Move left' : 'Move right'
   } else if (target && rate && steering === 'manual' && !inBand(rate, target)) { Icon = rate > target.high ? ArrowDown : ArrowUp; hint = rate > target.high ? 'Ease your stroke rate' : 'Slightly quicker strokes' }
   else hint = 'You are in the lane'
-  const [name, Kind] = KIND[m.kind]
+  const [plain, Kind] = KIND[m.kind], name = REALM_WORDS[realmOf(worldById(controller.plan.mode.worldId))][m.kind] ?? plain
   return (
     <div className="glass flex items-center gap-4 px-4 py-2 sm:px-5 short:gap-3 short:py-1" data-next={m.kind}>
       <Kind aria-hidden size={28} className="shrink-0 text-sun" />
@@ -229,7 +236,7 @@ function Ready({ controller, connection, onLeave }: { controller: SessionControl
   const level = levelFor(useProfile()!.xp).level, best = app.bestScore(plan.mode)
   return (
     <Sheet title={plan.mode.label}>
-      <p className="mb-3 text-lg">{plan.goal}</p>
+      {plan.quest ? <p className="mb-3 text-lg"><span className="block text-mist">{plan.quest.giver}</span>“{plan.goal}”</p> : <p className="mb-3 text-lg">{plan.goal}</p>}
       {plan.engine.scored && <p className="mb-3 text-mist">You are level {level}{best !== null && `. Your best score here is ${best.toLocaleString('en')}`}.</p>}
       {!plan.engine.endless && plan.engine.scored && <p className="mb-4 text-mist">{{ cadence: 'Slower strokes take you left, quicker strokes take you right. After a few strokes, your own rhythm becomes the middle lane. The left and right arrow keys, or a tap on either side, also work at any time.', manual: 'Change lanes with the arrow keys, a tap on either side, or a controller.', auto: 'The boat finds its own lane. Just row.' }[steering]}</p>}
       {on ? <div className="grid gap-2.5">

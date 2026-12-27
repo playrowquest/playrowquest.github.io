@@ -13,6 +13,9 @@ const MOMENTS: [LucideIcon, string, string][] = [
 ]
 const MODES = [
   ['Adventure Campaign', 'Ten worlds with four missions each. Finish any two missions to open the next world.'],
+  ['Lantern Quest', 'A story for one player. Pick a role, take up to two companions, and spend the lights you gather on a harbour town. Finishing always completes a quest; its goal adds a gift.'],
+  ['Deep Dive', 'The same steering in a submarine, along a reef or through a sunken city.'],
+  ['Sky Glide', 'The same steering in a glider, between floating islands.'],
   ['Lane Challenge', 'Pick a world, a length and a tempo, and play for points.'],
   ['Free Exploration', 'Endless water with no timer and no score.'],
   ['Ghost Race', 'Row beside one of your earlier sessions.'],

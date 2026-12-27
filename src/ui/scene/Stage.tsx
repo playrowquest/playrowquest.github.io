@@ -2,13 +2,14 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Color, Fog, Group, NoToneMapping, type PerspectiveCamera } from 'three'
 import { DEFAULT_BOAT, type Boat, cosmeticById } from '../../content/cosmetics'
-import type { Time, Weather, World } from '../../content/worlds'
+import { realmOf, type Time, type Weather, type World } from '../../content/worlds'
 import type { GameEngine } from '../../domain/game/engine'
 import { bend, windingAt } from './bend'
 import { createBoat } from './boat'
 import { neonLights } from './neon'
 import { lookFor } from './look'
 import { laneX, laneWidth, MomentsLayer } from './moments'
+import { createDepths, createGround, createIslands, createSwarm, type Layer } from './realms'
 import { Spray } from './spray'
 import { createRidges, createSky, createWater, createWeather } from './surroundings'
 import { Banks } from './terrain'
@@ -20,6 +21,8 @@ export interface StageSource {
   engine: GameEngine | null
   ghostAt: number | null
   strokeRate: number
+  /** Companions who travel alongside, by colour. */
+  party?: readonly { color: string }[]
 }
 interface Props {
   world: World
@@ -39,27 +42,33 @@ function River({ world, time, weather, boat, read, reduced, neon, graphics }: Pr
   const lanes = read().engine?.config.lanes ?? 3
   const playing = !!read().engine
   const half = (lanes * laneWidth(lanes)) / 2 + 3
-  const root = useRef<Group>(null)
+  const root = useRef<Group>(null), realm = realmOf(world)
 
   const parts = useMemo(() => {
-    const look = lookFor(world, time, weather, neon)
+    const look = lookFor(world, time, weather, neon), detail = graphics === 'low' ? 0.5 : 1, lights = neonLights(world.id)
+    const layers: Layer[] = realm === 'river' ? [] : [createGround(world, look, realm, laneWidth(lanes)), createSwarm(realm, realm === 'deep' ? ['#ffb347', '#6fd3ff', '#ff7fa0', '#ffe07a'] : ['#ffffff', '#5b6f8a', '#f4e6c8'], neon, lights[1])]
+    if (realm === 'deep') layers.push(createDepths(look))
+    if (realm === 'sky') layers.push(createIslands(world, half, detail, neon))
     return {
-      look, sky: createSky(look), ridges: createRidges(world, look), banks: new Banks(world, half, graphics === 'low' ? 0.5 : 1, neon),
-      water: createWater(world, look, half, neon && boat.wake === 'wake-foam' ? `#${neonLights(world.id)[1].getHexString()}` : cosmeticById(boat.wake)?.color ?? '#ffffff', laneWidth(lanes)),
+      look, layers, sky: realm === 'deep' ? null : createSky(look), ridges: createRidges(world, look), banks: realm === 'sky' ? null : new Banks(world, half, detail, neon),
+      water: realm !== 'river' ? null : createWater(world, look, half, neon && boat.wake === 'wake-foam' ? `#${neonLights(world.id)[1].getHexString()}` : cosmeticById(boat.wake)?.color ?? '#ffffff', laneWidth(lanes)),
       weather: reduced ? null : createWeather(weather),
       moments: playing ? new MomentsLayer(world, lanes, neon) : null, spray: new Spray(),
     }
-  }, [world, time, weather, half, lanes, playing, reduced, graphics, boat.wake, neon])
-  const boatModel = useMemo(() => createBoat(boat, false, neon), [boat, neon])
-  const ghostModel = useMemo(() => createBoat({ ...DEFAULT_BOAT, hull: boat.hull }, true, neon), [boat.hull, neon])
+  }, [world, realm, time, weather, half, lanes, playing, reduced, graphics, boat.wake, neon])
+  const boatModel = useMemo(() => createBoat(boat, false, neon, realm), [boat, neon, realm])
+  const ghostModel = useMemo(() => createBoat({ ...DEFAULT_BOAT, hull: boat.hull }, true, neon, realm), [boat.hull, neon, realm])
+  const party = read().party, partyKey = party?.map(p => p.color).join() ?? ''
+  const friends = useMemo(() => (partyKey ? partyKey.split(',').map(color => createBoat(DEFAULT_BOAT, false, neon, realm, color)) : []), [partyKey, neon, realm])
 
   useEffect(() => {
     // Three.js scenes are configured by assignment.
     scene.fog = new Fog(parts.look.fog, parts.look.fogNear, parts.look.fogFar)
-    return () => { for (const p of [parts.sky, parts.ridges, parts.banks, parts.water, parts.weather, parts.moments, parts.spray]) p?.dispose() }
+    return () => { for (const p of [parts.sky, parts.ridges, parts.banks, parts.water, parts.weather, parts.moments, parts.spray, ...parts.layers]) p?.dispose() }
   }, [parts, scene])
   useEffect(() => () => boatModel.dispose(), [boatModel])
   useEffect(() => () => ghostModel.dispose(), [ghostModel])
+  useEffect(() => () => friends.forEach(f => f.dispose()), [friends])
 
   const s = useRef({ drift: 400, phase: 0, clock: 0, glints: 0, frames: 0, slow: 0, dpr: 0, effort: 0 })
   useFrame(({ camera, size }, rawDt) => {
@@ -82,9 +91,9 @@ function River({ world, time, weather, boat, read, reduced, neon, graphics }: Pr
     const x = engine ? laneX(engine.lanePosition, lanes) : 0
     const surge = st.phase < 0.34 ? Math.sin((st.phase / 0.34) * Math.PI) : 0
     const b = boatModel.group
-    b.position.set(x, Math.sin(st.clock * 1.5) * 0.06, reduced ? 0 : -surge * 0.35 * st.effort)
-    b.rotation.set((reduced ? 0 : surge * 0.025) + Math.sin(st.clock * 1.1) * 0.012, engine ? (engine.lanePosition - engine.lane) * 0.16 : 0, engine ? (engine.lane - engine.lanePosition) * -0.09 : 0)
-    if (before < 0.3 && st.phase >= 0.3 && st.effort > 0.4 && !reduced) for (const side of [-1, 1]) parts.spray.burst(x + side * 3.4, 0.2, 1.8, new Color('#eafcff'), 6, 2.4)
+    b.position.set(x, Math.sin(st.clock * 1.5) * (realm === 'river' ? 0.06 : 0.16), reduced ? 0 : -surge * 0.35 * st.effort)
+    b.rotation.set((reduced ? 0 : surge * 0.025) + Math.sin(st.clock * 1.1) * 0.012, engine ? (engine.lanePosition - engine.lane) * 0.16 : 0, engine ? (engine.lane - engine.lanePosition) * (realm === 'river' ? -0.09 : -0.42) : 0)
+    if (before < 0.3 && st.phase >= 0.3 && st.effort > 0.4 && !reduced) for (const side of [-1, 1]) if (realm !== 'sky') parts.spray.burst(x + side * (realm === 'deep' ? 2.3 : 3.4), 0.2, 1.8, new Color('#eafcff'), 6, 2.4)
 
     if (engine && parts.moments) {
       parts.moments.update(engine, engine.distance, scale, st.clock)
@@ -96,9 +105,15 @@ function River({ world, time, weather, boat, read, reduced, neon, graphics }: Pr
       ghostModel.group.position.set(laneX(lanes - 1, lanes), Math.sin(st.clock * 1.3) * 0.06, -(ghostAt - engine.distance) * scale)
       ghostModel.setPhase((st.phase + 0.5) % 1, st.effort)
     }
-    parts.banks.update(travel)
-    parts.water.update(st.clock, travel, x, speed)
-    parts.sky.update(st.clock)
+    friends.forEach((f, i) => {
+      const s = i ? 1 : -1, t = st.clock + i * 2.1
+      f.group.position.set(s * ((lanes * laneWidth(lanes)) / 2 + (realm === 'sky' ? 5 : 2.6)) + Math.sin(t * 0.4) * 0.5, Math.sin(t * 1.4) * 0.1 + (realm === 'river' ? 0 : Math.sin(t * 0.5) * 0.7), (i ? -19 : -12) + Math.sin(t * 0.23) * 2.2)
+      f.setPhase((st.phase + 0.12 + i * 0.09) % 1, st.effort)
+    })
+    parts.banks?.update(travel)
+    parts.water?.update(st.clock, travel, x, speed)
+    parts.sky?.update(st.clock)
+    for (const l of parts.layers) l.update(st.clock, travel)
     parts.ridges.update(winding)
     parts.weather?.update(st.clock, travel)
     parts.spray.update(dt)
@@ -133,10 +148,12 @@ function River({ world, time, weather, boat, read, reduced, neon, graphics }: Pr
     <group ref={root}>
       <hemisphereLight args={[look.low.clone().lerp(new Color('#ffffff'), look.night ? 0.1 : 0.5), look.ground, look.skyLight]} />
       <directionalLight color={look.sun} intensity={look.sunLight} position={[look.sunDir.x * 50 - 20, look.sunDir.y * 50 + 18, 26]} />
-      <primitive object={parts.sky.mesh} />
+      {parts.sky && <primitive object={parts.sky.mesh} />}
+      {parts.layers.map((l, i) => <primitive key={i} object={l.object} />)}
+      {friends.map((f, i) => <primitive key={`f${i}`} object={f.group} />)}
       <primitive object={parts.ridges.group} />
-      <primitive object={parts.banks.group} />
-      <primitive object={parts.water.mesh} />
+      {parts.banks && <primitive object={parts.banks.group} />}
+      {parts.water && <primitive object={parts.water.mesh} />}
       {parts.moments && <primitive object={parts.moments.group} />}
       {parts.weather && <primitive object={parts.weather.points} />}
       <primitive object={parts.spray.points} />

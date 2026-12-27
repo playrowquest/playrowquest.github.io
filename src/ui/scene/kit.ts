@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferAttribute, type BufferGeometry, Color, ConeGeometry, CylinderGeometry, Euler, IcosahedronGeometry, Matrix4, Quaternion, SphereGeometry, TorusGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import type { PropKind } from '../../content/worlds'
+import type { Obstacle, PropKind, World } from '../../content/worlds'
 import { noise } from './noise'
 
 type V3 = [number, number, number]
@@ -70,12 +70,50 @@ const BUILD: Record<PropKind, (tint?: string) => BufferGeometry[]> = {
   lighthouse: () => [part(rough(ball(3), 0.6, 5), '#8b8f8c', [0, 0, 0], [1.3, 0.6, 1.3]), part(rod(1, 1.6, 4, 12), '#f7f4ea', [0, 3.4, 0]), part(rod(0.85, 1, 2, 12), '#c9483a', [0, 6.4, 0]), part(rod(0.75, 0.85, 1.6, 12), '#f7f4ea', [0, 8.2, 0]), part(rod(1.2, 1.2, 0.2, 12), '#3c4348', [0, 9.1, 0]), part(rod(0.6, 0.6, 1.1, 10), '#ffe08a', [0, 9.7, 0]), part(cone(0.95, 0.9, 12), '#c9483a', [0, 10.7, 0])],
   tower: (t = '#d9c7a0') => [part(rod(1.5, 1.8, 7, 10), t, [0, 3.5, 0]), part(rod(1.8, 1.8, 0.4, 10), shade(t, -0.1), [0, 7.1, 0]), part(cone(2, 2.4, 10), '#3d7d8f', [0, 8.5, 0]), ...[2, 3.6, 5.2].map(y => part(box(0.5, 0.8, 0.2), '#ffe2a0', [0, y, 1.68]))],
   pylon: () => [part(box(1.8, 11, 1.8), '#8fb4c6', [0, 5.5, 0]), part(box(1.2, 15, 1.2), '#b9d6e0', [1.5, 7.5, -0.6]), ...[2, 4, 6, 8, 10].map(y => part(box(1.84, 0.18, 1.84), '#7ff0e6', [0, y, 0]))],
+  coral: () => [[0, 0, 1.9, '#ff7f6e'], [0.7, 0.3, 1.3, '#ff9d6b'], [-0.6, 0.4, 1.5, '#f0628c'], [0.1, -0.6, 1.1, '#ffb36b']].flatMap(([x, z, h, c]) => [part(rod(0.14, 0.24, h as number, 6), c as string, [x as number, (h as number) / 2, z as number], 1, [0, 0, (x as number) * -0.35]), part(ball(0.34), c as string, [(x as number) * 1.35, h as number, z as number]), part(ball(0.22), shade(c as string, 0.08), [(x as number) * 1.35 + 0.35, (h as number) * 0.72, z as number])]),
+  seafan: () => [part(rod(0.08, 0.14, 0.9, 5), '#8a4fa0', [0, 0.45, 0]), part(new CylinderGeometry(1.3, 1.3, 0.09, 14, 1, false, Math.PI * 0.15, Math.PI * 1.7), '#b06ad0', [0, 1.9, 0], [1, 1, 1.15], [Math.PI / 2, 0, 0]), part(new CylinderGeometry(0.75, 0.75, 0.13, 12), '#d79bf0', [0, 1.9, 0], [1, 1, 1.15], [Math.PI / 2, 0, 0])],
+  kelp: () => [[-0.5, 0.2, 5.6], [0.15, -0.3, 7.2], [0.7, 0.35, 4.8]].flatMap(([x, z, h], i) => [part(box(0.13, h!, 0.07), '#3f7f4c', [x!, h! / 2, z!], 1, [0.05, i, x! * 0.1]), ...[0.25, 0.45, 0.65, 0.85].map((f, j) => part(cone(0.22, 1.1, 4), j % 2 ? '#5fa35a' : '#4c9152', [x! + (j % 2 ? 0.4 : -0.4), h! * f, z!], [1, 1, 0.25], [0, i, (j % 2 ? -1 : 1) * 1.1]))]),
+  column: () => [part(box(1.9, 0.5, 1.9), '#cfd6c4', [0, 0.2, 0]), part(rod(0.6, 0.72, 4.6, 10), '#dfe4d2', [0, 2.7, 0]), part(box(1.7, 0.45, 1.7), '#cfd6c4', [0, 5.2, 0]), part(rod(0.55, 0.62, 2.1, 10), '#c3ccba', [2.3, 0.4, 0.8], 1, [0, 0.5, Math.PI / 2])],
+  ruin: () => [...[-2.7, 0, 2.7].flatMap(x => [part(rod(0.45, 0.55, 4.2, 8), '#cdd3c2', [x, 2.1, 0])]), part(box(6.9, 0.7, 1.5), '#dfe3d3', [0, 4.5, 0], 1, [0, 0, 0.03]), part(new CylinderGeometry(1.9, 1.9, 1.3, 3), '#c9d0bd', [0, 5.6, 0], [1.6, 1, 0.7], [Math.PI / 2, Math.PI, 0])],
+  mushroom: () => [part(rod(0.32, 0.5, 3.4, 8), '#efe3cd', [0, 1.7, 0]), part(dome(1.9), '#d2553f', [0, 3.1, 0], [1, 0.75, 1]), part(rod(1.85, 1.5, 0.22, 14), '#f6d9b0', [0, 3.05, 0]), ...[[0.9, 4, 0.8], [-0.8, 4.1, 0.6], [0.1, 4.45, -0.4], [0.2, 3.7, 1.55]].map(([x, y, z]) => part(ball(0.23), '#fff3d6', [x!, y!, z!])), part(rod(0.16, 0.26, 1.3, 7), '#efe3cd', [1.7, 0.6, 0.6]), part(dome(0.8), '#e08a3f', [1.7, 1.1, 0.6], [1, 0.75, 1])],
+  castle: () => [part(box(6, 4, 4.4), '#b9b4a6', [0, 2, 0]), ...[-3.2, 3.2].flatMap(x => [part(rod(1.2, 1.4, 7, 10), '#c8c3b4', [x, 3.5, 1.2]), part(cone(1.7, 2.6, 10), '#3f6f9c', [x, 8.3, 1.2])]), part(rod(1.3, 1.5, 9, 10), '#c8c3b4', [0, 5, -1]), part(cone(1.9, 3, 10), '#3f6f9c', [0, 11, -1]), ...[-2, -0.7, 0.7, 2].map(x => part(box(0.7, 0.7, 0.6), '#c8c3b4', [x, 4.3, 2])), part(box(1.4, 2.2, 0.2), '#5a4030', [0, 1.1, 2.25]), ...windows([-1.9, 1.9], 2.6, 2.25), ...windows([-3.2, 3.2], 5, 2.5)],
   arch: () => [part(rough(rod(1.4, 1.9, 7, 8), 0.25, 3), '#c9b896', [-4, 3.5, 0]), part(rough(rod(1.4, 1.9, 7, 8), 0.25, 8), '#c9b896', [4, 3.5, 0]), part(new TorusGeometry(4, 1.2, 6, 12, Math.PI), '#d8c8a6', [0, 6.6, 0])],
 }
 
 export const buildProp = (kind: PropKind, tint?: string): BufferGeometry => merge(BUILD[kind](tint))
 
-export function buildObstacle(kind: 'rock' | 'log' | 'ice' | 'buoy'): BufferGeometry {
+/** An island hanging in the air, with one of the world's props and some greenery on it. */
+export function buildIsland(world: World, kind: PropKind, seed: number): BufferGeometry {
+  const [shore, grass, deep] = world.ground, prop = (k: PropKind, x: number, z: number, size: number) => BUILD[k]().map(g => g.applyMatrix4(new Matrix4().makeScale(size, size, size)).applyMatrix4(new Matrix4().makeTranslation(x, 0.5, z)))
+  return merge([
+    part(rough(new CylinderGeometry(5, 4.4, 1.1, 11), 0.16, seed + 2), grass, [0, 0, 0]), part(rough(new ConeGeometry(4.5, 6.4, 9), 0.35, seed + 4), shade(shore, -0.18), [0, -3.6, 0], 1, [Math.PI, 0, 0]), part(rough(new ConeGeometry(2.4, 5, 7), 0.4, seed + 9), shade(shore, -0.26), [1.5, -4.2, 0.8], 1, [Math.PI, 0, 0]),
+    ...prop(kind, 0, 0, kind === 'cottage' || kind === 'tower' || kind === 'pavilion' ? 0.95 : 1.15), ...prop(kind === 'pine' ? 'broadleaf' : 'pine', 2.9, -1.4, 0.55), part(rough(ball(0.8), 0.5, seed), deep, [-3, 0.7, 1.3]), part(rough(ball(0.55), 0.5, seed + 1), shade(deep, 0.06), [-2.2, 0.6, 2.5]),
+  ])
+}
+export const buildFlier = (kind: 'fish' | 'bird', color: string): BufferGeometry => kind === 'fish'
+  ? merge([part(new IcosahedronGeometry(0.32, 1), color, [0, 0, 0], [0.45, 0.85, 1.6]), part(cone(0.26, 0.45, 4), shade(color, -0.08), [0, 0, 0.66], [0.3, 1, 1], [-Math.PI / 2, 0, 0])])
+  : merge([part(new IcosahedronGeometry(0.22, 1), color, [0, 0, 0], [0.8, 0.7, 2]), part(box(1.1, 0.05, 0.36), shade(color, 0.05), [0.6, 0.12, 0], 1, [0, 0.15, 0.22]), part(box(1.1, 0.05, 0.36), shade(color, 0.05), [-0.6, 0.12, 0], 1, [0, -0.15, -0.22])])
+
+/** A small submarine with side fins, or the light frame of a glider. The rower sits on top. */
+export function buildCraft(realm: 'deep' | 'sky', paint: string, trim: string): BufferGeometry {
+  if (realm === 'deep') return merge([
+    part(new SphereGeometry(1, 18, 12), paint, [0, 0.1, 0], [1.05, 0.95, 2.7]), part(new TorusGeometry(1.0, 0.1, 6, 22), trim, [0, 0.1, -0.7], [1.03, 0.93, 1]), part(new TorusGeometry(0.86, 0.1, 6, 22), trim, [0, 0.1, 1.35], [1.03, 0.93, 1]),
+    part(box(0.12, 1.1, 0.9), trim, [0, 0.9, 2.1], 1, [0.35, 0, 0]), part(box(1.7, 0.1, 0.7), trim, [0, 0.1, 2.2]), part(new TorusGeometry(0.62, 0.08, 6, 18), trim, [0, 0.1, 2.75]),
+    ...[-0.45, 0.45].flatMap(x => [part(rod(0.17, 0.17, 0.3, 10), trim, [x, -0.15, -2.45], 1, [Math.PI / 2, 0, 0]), part(ball(0.15), '#fff2b8', [x, -0.15, -2.62])]), ...[-0.4, 0.35].flatMap(z => [-1, 1].map(s => part(new CylinderGeometry(0.22, 0.22, 0.08, 12), '#bdeff5', [s * 1.03, 0.2, z], 1, [0, 0, Math.PI / 2]))),
+  ])
+  return merge([
+    part(new SphereGeometry(0.5, 14, 10), paint, [0, 0, -0.3], [1, 0.85, 4.2]), part(cone(0.3, 0.9, 10), trim, [0, 0, -2.6], 1, [-Math.PI / 2, 0, 0]), part(box(0.1, 1.3, 0.95), trim, [0, 0.75, 1.75], 1, [0.4, 0, 0]), part(box(2.5, 0.08, 0.75), paint, [0, 0.2, 1.85]),
+    part(new TorusGeometry(0.56, 0.06, 6, 18), trim, [0, 0, -1.1], [1, 0.85, 1]),
+  ])
+}
+/** One fin or wing, pointing to +x from its joint. */
+export const buildWing = (realm: 'deep' | 'sky', paint: string, trim: string): BufferGeometry => realm === 'deep'
+  ? merge([part(box(1.5, 0.1, 0.9), trim, [0.85, 0, 0], 1, [0, -0.18, 0]), part(box(0.8, 0.1, 0.6), paint, [1.85, 0, 0.18], 1, [0, -0.3, 0])])
+  : merge([part(box(1.9, 0.09, 1.5), paint, [0.95, 0, 0]), part(box(1.5, 0.08, 1.15), trim, [2.6, 0.05, 0.1], 1, [0, -0.1, 0.05]), part(box(1.1, 0.07, 0.75), paint, [3.85, 0.17, 0.25], 1, [0, -0.2, 0.14]), part(box(4.2, 0.12, 0.12), shade(trim, -0.1), [2.1, 0.08, -0.72], 1, [0, -0.06, 0.03])])
+
+export function buildObstacle(kind: Obstacle): BufferGeometry {
+  if (kind === 'jelly') return merge([part(dome(1.15), '#f3a6d8', [0, 0.9, 0], [1, 0.95, 1]), part(rod(1.12, 0.95, 0.2, 14), '#ffd0ee', [0, 0.85, 0]), ...[0, 1, 2, 3, 4, 5].map(i => part(rod(0.05, 0.1, 1.8, 5), '#e58ac6', [Math.cos(i) * 0.7, -0.05, Math.sin(i * 1.05) * 0.7], 1, [Math.sin(i) * 0.2, 0, Math.cos(i * 2) * 0.2]))])
+  if (kind === 'cloud') return merge([[0, 0.6, 0, 1.3], [1.2, 0.4, 0.2, 0.95], [-1.2, 0.35, 0.1, 1], [0.4, 1.2, -0.2, 0.9], [-0.5, 0.2, 0.7, 0.8]].map(([x, y, z, r], i) => part(rough(ball(r!), 0.25, i + 3), i % 2 ? '#7f8aa3' : '#939db3', [x!, y!, z!])))
   if (kind === 'log') return merge([part(rod(0.55, 0.6, 3.6, 9), '#7a5536', [0, 0.15, 0], 1, [0, 0.4, Math.PI / 2]), part(rod(0.12, 0.2, 0.9, 6), '#7a5536', [0.7, 0.75, 0], 1, [0, 0, 0.4])])
   if (kind === 'ice') return merge([part(rough(ball(1.5), 0.8, 17), '#d3eef7', [0, 0.3, 0], [1.1, 0.8, 1])])
   if (kind === 'buoy') return merge([part(rod(0.7, 0.9, 0.9, 10), '#d9452f', [0, 0.3, 0]), part(cone(0.6, 1.4, 10), '#f7f3e8', [0, 1.4, 0]), part(ball(0.2, 0), '#ffd166', [0, 2.2, 0])])

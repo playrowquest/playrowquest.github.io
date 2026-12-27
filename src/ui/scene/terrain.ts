@@ -27,6 +27,8 @@ export class Banks {
   private readonly half: number
 
   constructor(world: World, half: number, detail: number, neon: boolean) {
+    // Reefs rise from the sea floor, far below the player.
+    if (world.realm === 'deep') this.group.position.y = -6.6
     const [land, light] = neonLights(world.id)
     this.material = neon ? neonMaterial(light) : bendable(new MeshLambertMaterial({ vertexColors: true, flatShading: true }))
     this.landMaterial = neon ? neonMaterial(land, { grid: true }) : this.material
@@ -114,7 +116,7 @@ export class Banks {
     }
     for (const prop of this.props) {
       let n = 0
-      const building = ['cottage', 'mudhouse', 'longhouse', 'tower', 'pylon', 'igloo'].includes(prop.kind)
+      const building = ['cottage', 'mudhouse', 'longhouse', 'tower', 'pylon', 'igloo', 'column', 'ruin'].includes(prop.kind)
       for (let c = index - BEHIND; c < index + AHEAD; c++) for (let side = 0; side < 2; side++) {
         const rnd = random(c * 131 + side * 17 + prop.salt + 99991)
         const count = Math.floor(prop.density) + (rnd() < prop.density % 1 ? 1 : 0)

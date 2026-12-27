@@ -1,7 +1,7 @@
 import type { Metric, Source } from '../telemetry/types'
 import type { Tally } from '../game/engine'
 
-export type ModeKind = 'lane' | 'campaign' | 'explore' | 'ghost' | 'skill' | 'recovery'
+export type ModeKind = 'lane' | 'campaign' | 'explore' | 'ghost' | 'skill' | 'recovery' | 'quest'
 
 /** One second of rowing. null means the value was unavailable. */
 export interface Sample {
@@ -24,7 +24,7 @@ export interface Session {
   id: string
   profileId: string
   startedAt: number
-  mode: { kind: ModeKind; label: string; worldId: string; missionId?: string; skillId?: string; seed: number; lanes: number; minutes: number }
+  mode: { kind: ModeKind; label: string; worldId: string; missionId?: string; skillId?: string; questId?: string; seed: number; lanes: number; minutes: number }
   device: string
   duration: number
   restTime: number

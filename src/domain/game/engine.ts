@@ -5,7 +5,11 @@ import { clamp } from './random'
 export type Phase = 'ready' | 'rowing' | 'paused' | 'finished' | 'ended'
 export type PauseReason = 'player' | 'device' | 'hidden'
 
+/** Small helps that come with a role in Lantern Quest. None of them asks for more effort. */
+export type Perk = 'reach' | 'steady' | 'smooth'
+
 export interface EngineConfig extends CourseSpec {
+  perk?: Perk
   endless: boolean
   scored: boolean
   /** 0 to 1. Campaign missions resume from their last checkpoint. */
@@ -147,7 +151,7 @@ export class GameEngine {
     this.laidTo = to
   }
 
-  private inLane(lane: number | null) { return lane === null || Math.abs(this.lanePosition - lane) < 0.5 }
+  private inLane(lane: number | null, reach = 0.5) { return lane === null || Math.abs(this.lanePosition - lane) < reach }
 
   private resolve(before: number, input: EngineInput) {
     while (this.moments[this.next] && this.moments[this.next]!.start <= this.distance) {
@@ -184,14 +188,13 @@ export class GameEngine {
       this.resolved.set(m.id, 'done')
       this.events.push({ type: 'checkpoint', index: this.tally.checkpoints })
     } else if (m.kind === 'glint') {
-      const hit = this.inLane(m.lane)
+      const hit = this.inLane(m.lane, this.config.perk === 'reach' ? 1.05 : 0.5)
       this.award(POINTS.glint, hit ? 1 : 0)
       if (hit) { this.tally.glints++; this.events.push({ type: 'glint' }) }
       this.settle(m, hit)
     } else if (this.inLane(m.lane)) {
       this.tally.bumps++
-      this.flowSteps = Math.max(0, this.flowSteps - FLOW_STEPS_PER_LEVEL)
-      this.speed *= 0.6
+      if (this.config.perk !== 'smooth') { this.flowSteps = Math.max(0, this.flowSteps - FLOW_STEPS_PER_LEVEL); this.speed *= 0.6 }
       this.resolved.set(m.id, 'missed')
       this.events.push({ type: 'bump' })
     } else this.resolved.set(m.id, 'done')
@@ -227,7 +230,7 @@ export class GameEngine {
     if (good) this.flowSteps = Math.min(FLOW_STEPS_PER_LEVEL * 2, this.flowSteps + 1)
     else {
       this.tally.missed++
-      this.flowSteps = Math.max(0, this.flowSteps - FLOW_STEPS_PER_LEVEL)
+      if (this.config.perk !== 'steady') this.flowSteps = Math.max(0, this.flowSteps - FLOW_STEPS_PER_LEVEL)
       this.events.push({ type: 'missed', kind: m.kind })
     }
     this.bestFlow = Math.max(this.bestFlow, this.flow)

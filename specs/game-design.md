@@ -38,6 +38,8 @@ Accuracy is points earned before Flow, divided by points offered so far. Stars: 
 ## Modes
 - **Lane Challenge**: 3 or 5 lanes, difficulty, length, world, obstacles on or off.
 - **Campaign**: 10 worlds x 4 missions: a voyage, a collecting trip, a rhythm trip and a full crossing. Finishing any two missions opens the next world. Leaving early keeps the last checkpoint.
+- **Deep Dive** and **Sky Glide**: the Lane Challenge, exploration or recovery rules in a submarine or a glider. Realms change the picture and the words, never the mechanics.
+- **Lantern Quest**: a single-player story in the manner of an online role-playing game: 10 quests in 3 chapters over river, sea and sky, 3 roles with one small help each, up to 2 companions who travel alongside and talk, and a harbour town rebuilt with collected lights. No combat, no shop, nothing to lose; finishing always completes a quest.
 - **Free Exploration**: endless water, no score, no timer shown.
 - **Ghost Race**: your own earlier session as a translucent boat, matched on distance over active time.
 - **Skill Challenges**: steady cadence, smooth pacing, even strokes, comfortable intervals, explorer, first strokes (technique tips).
