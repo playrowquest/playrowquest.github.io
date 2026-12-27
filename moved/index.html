@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>RowQuest has moved</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="canonical" href="https://playrowquest.github.io/" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: linear-gradient(#0f3540, #071a1f); color: #f0f8f5; font: 18px/1.5 system-ui, sans-serif; }
+      main { max-width: 34rem; padding: 24px; }
+      img { width: 96px; border-radius: 20px; } h1 { font-size: 40px; line-height: 1.1; margin: 18px 0 8px; } h2 { font-size: 22px; margin: 28px 0 4px; }
+      a.go, button { display: inline-block; min-height: 48px; padding: 12px 20px; margin: 8px 8px 0 0; border-radius: 12px; border: 1px solid #2f6470; background: #143a43; color: #f0f8f5; font: inherit; cursor: pointer; text-decoration: none; box-sizing: border-box; }
+      a.go { background: #ffd166; border-color: #ffd166; color: #071a1f; font-weight: 600; } :focus-visible { outline: 3px solid #fff; outline-offset: 3px; } p { margin: 8px 0; } a { color: #ffd166; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="./icon.svg" alt="" />
+      <h1>RowQuest has moved</h1>
+      <p>The game now lives at its own address: <a href="https://playrowquest.github.io/">playrowquest.github.io</a></p>
+      <section id="bring" hidden>
+        <h2>Bring your progress</h2>
+        <p id="found"></p>
+        <p>1. Save or copy your progress here.<br />2. Open the new address, choose <b>I already have progress to bring</b>, then pick the file or paste.</p>
+        <button id="save" type="button">Save my progress</button><button id="copy" type="button">Copy my progress</button>
+        <p id="note" role="status"></p>
+      </section>
+      <a class="go" href="https://playrowquest.github.io/">Open RowQuest</a>
+    </main>
+    <script src="./move.js"></script>
+  </body>
+</html>

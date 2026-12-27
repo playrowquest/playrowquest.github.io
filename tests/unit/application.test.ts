@@ -56,7 +56,7 @@ const make = (over: Partial<Ports> = {}) => {
 beforeEach(async () => {
   said = []
   clock = new FakeClock(); link = new FakeLink(); app = make()
-  await app.init(); await app.wipe(); await app.init(); await app.addProfile('Test', '#fff')
+  await app.init(); await app.wipe(); await app.init(); await app.addProfile('Test', '#ffffff')
 })
 
 /** Rows for some seconds, one packet and a few frames per half second. */
@@ -283,6 +283,21 @@ describe('playing', () => {
     const c = app.prepare({ kind: 'ghost', session: ghost })
     rower()(60)
     expect(Math.abs(c.hud.getState().ghostGap!)).toBeLessThan(15)
+  })
+  it('moves everything to a new device through a backup, and never doubles it', async () => {
+    await app.connectRower()
+    app.prepare({ kind: 'lane', worldId: 'emerald' }); rower()(40)
+    await app.finishPlay()
+    const text = await app.backup(), before = app.profile!
+    await app.wipe()
+    const other = make()
+    await other.init()
+    expect(await other.restore('nonsense')).toBeNull()
+    expect(await other.restore(text)).toBe(1)
+    expect(other.profile).toEqual(before)
+    expect(other.store.getState().sessions[0]!.samples.length).toBeGreaterThan(30)
+    expect(await other.restore(text)).toBe(0)
+    expect(other.store.getState().profiles).toHaveLength(1)
   })
   it('deletes a profile together with its sessions', async () => {
     await app.connectRower()

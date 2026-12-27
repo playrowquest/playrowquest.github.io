@@ -5,6 +5,8 @@ import { FrameCorrector, quirkFor } from '../../src/domain/bluetooth/quirks'
 import { random } from '../../src/domain/game/random'
 import { GameEngine } from '../../src/domain/game/engine'
 import { sessionsToCsv } from '../../src/domain/sessions/export'
+import { makeBackup, readBackup } from '../../src/domain/sessions/backup'
+import { createProfile } from '../../src/domain/progression/profile'
 import { Recorder } from '../../src/domain/sessions/recorder'
 import { boatSpeed, TelemetryHub } from '../../src/domain/telemetry/hub'
 import { session } from './fixtures'
@@ -42,5 +44,42 @@ describe('a hostile Bluetooth device', () => {
       // The name must arrive with a leading apostrophe, which makes a spreadsheet show it as plain text.
       expect(sessionsToCsv([session({ device })])).toContain(`'${device}`)
     }
+  })
+})
+
+describe('a doctored backup', () => {
+  const now = 1_800_000_000_000, me = { ...createProfile('p', 'Amal', '#5fe0c8', 5), xp: 900 }
+  it('keeps a real backup exactly as it was', () => {
+    const s = session({ samples: [{ t: 0, course: 0, strokeRate: 20, pace: null, power: 43, heartRate: null, distance: 0 }], notes: 'nice', effort: 5, recovery: 'Fine' })
+    expect(readBackup(makeBackup({ profiles: [me], sessions: [s] }, now), now)).toEqual({ profiles: [me], sessions: [s] })
+  })
+  it('refuses anything that is not a backup', () => {
+    for (const t of ['', 'null', '[]', '{}', '<html>', '{"app":"RowQuest"}', '{"app":"RowQuest","kind":"backup","version":1,"profiles":"x"}']) expect(readBackup(t, now)).toBeNull()
+  })
+  it('drops or limits every bad value', () => {
+    const evil = {
+      app: 'RowQuest', kind: 'backup', version: 1,
+      profiles: [
+        { id: '../../x', name: 'no' },
+        { id: 'ok', name: 'x'.repeat(5000), color: 'url(https://evil.example/x)', xp: 1e308, comfort: { low: -9, high: 'a' }, missions: { 'emerald-1': { stars: 99, completions: -4, checkpoint: 7 }, constructor: {}, fake: {} }, badges: { launch: 'x', fake: 1 }, boat: { hull: 'paint-gold', paint: '<b>' }, visited: ['mars', 'oasis'] },
+      ],
+      sessions: [
+        { id: 's', profileId: 'ok', startedAt: 9e99, mode: { kind: 'lane', worldId: 'oasis', label: 7, minutes: -1 }, duration: 'x', samples: [{ t: 1 }, { t: 1 }, { t: 0 }, 'x', { t: 2, pace: 0, heartRate: 9999 }], totals: { pace: { value: 'x', source: 'measured' }, power: { value: 5, source: 'lie' } }, extra: 'dropped' },
+        { id: 'z', profileId: 'someone-else', mode: { kind: 'lane', worldId: 'oasis' } }, { id: 'y', profileId: 'ok', mode: { kind: 'hack', worldId: 'oasis' } }, null,
+      ],
+    }
+    const b = readBackup(JSON.stringify(evil).replace('"fake":{}', '"__proto__":{"polluted":1}'), now)!
+    expect(b.profiles).toHaveLength(1)
+    const p = b.profiles[0]!
+    expect(p).toMatchObject({ id: 'ok', color: '#ffd166', xp: 1e7, visited: ['oasis'], boat: { hull: 'hull-skiff', paint: 'paint-oak' } })
+    expect(p.name).toHaveLength(24)
+    expect(p.missions).toEqual({ 'emerald-1': { stars: 3, completions: 0, checkpoint: 0.95 } })
+    expect(Object.keys(p.badges)).toEqual(['launch'])
+    expect(b.sessions).toHaveLength(1)
+    expect(b.sessions[0]).not.toHaveProperty('extra')
+    expect(b.sessions[0]!.startedAt).toBe(now)
+    expect(b.sessions[0]!.samples.map(x => x.t)).toEqual([1, 2])
+    expect(b.sessions[0]!.totals).toMatchObject({ pace: null, power: null })
+    expect(({} as { polluted?: number }).polluted).toBeUndefined()
   })
 })

@@ -7,6 +7,7 @@ RowQuest is a static page. It has no server, accounts, payments or tracking, and
 - The game only listens to rowing machines. A test fails if code that writes to one appears.
 - Text from devices and players is never turned into HTML, and exported spreadsheets neutralise formulas.
 
-**Known limit:** browser storage belongs to the whole address `codingxllama.github.io`, so other sites published there could read RowQuest's data.
+- Backups are rebuilt field by field when restored, so a doctored file cannot inject anything.
+- RowQuest has the address `playrowquest.github.io` to itself, because browsers share saved data between sites on one address. **Do not publish anything else under this organisation.**
 
 To report a problem, use **Report a vulnerability** on this repository's Security tab.

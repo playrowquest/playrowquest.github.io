@@ -2,6 +2,7 @@ import { Download, Trash2, Volume2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SOUNDS, type SoundId } from '../../application/settings'
 import { sessionsToCsv, sessionsToJson } from '../../domain/sessions/export'
+import { Restore } from '../components/Restore'
 import { Button, Choices, Page, Panel, Slider, Toggle } from '../components/kit'
 import { LookChoice } from './Setup'
 import { go, useApp, useAppState } from '../context'
@@ -68,7 +69,7 @@ export function Access() {
 
 export function Data() {
   const app = useApp(), sessions = useAppState(s => s.sessions)
-  const [asking, setAsking] = useState(false), [note, setNote] = useState('')
+  const [asking, setAsking] = useState(false), [note, setNote] = useState(''), [note2, setNote2] = useState('')
   const save = (kind: 'json' | 'csv') => {
     const text = kind === 'json' ? sessionsToJson(sessions, Date.now()) : sessionsToCsv(sessions)
     app.ports.platform.saveFile(`rowquest-sessions.${kind}`, kind === 'json' ? 'application/json' : 'text/csv', text)
@@ -85,6 +86,15 @@ export function Data() {
             <Button look="quiet" disabled={!sessions.length} onClick={() => void app.ports.platform.copy(sessionsToCsv(sessions)).then(ok => setNote(ok ? 'CSV copied.' : 'Copying was blocked by the browser.'))}>Copy CSV</Button>
           </div>
           {note && <p role="status" className="mt-3">{note}</p>}
+        </Panel>
+        <Panel title="Back up and restore">
+          <p className="mb-3 text-mist">A backup holds every player, level, unlocked item and session on this device. Use it to move to another device or browser, and keep it private.</p>
+          <div className="mb-4 flex flex-wrap gap-2">
+            <Button onClick={() => void app.backup().then(t => { app.ports.platform.saveFile('rowquest-backup.json', 'application/json', t); setNote2('Saving your backup. If no file appears, use Copy.') })}><Download aria-hidden size={18} />Save a backup</Button>
+            <Button look="quiet" onClick={() => void app.backup().then(t => app.ports.platform.copy(t)).then(ok => setNote2(ok ? 'Backup copied.' : 'Copying was blocked by the browser.'))}>Copy backup</Button>
+          </div>
+          {note2 && <p role="status" className="mb-3">{note2}</p>}
+          <Restore />
         </Panel>
         <Panel title="Delete everything">
           <p className="mb-3 text-mist">Removes every player, session, setting and unlocked item from this device.</p>

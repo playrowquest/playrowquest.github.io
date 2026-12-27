@@ -1,3 +1,5 @@
+<img src="brand/logo.svg" width="96" alt="" />
+
 # RowQuest
 
 A music-free rowing adventure. A Bluetooth rowing machine moves the boat, and your stroke rate steers it. Without a machine, the demo rower plays the same game.
@@ -33,6 +35,8 @@ src/application     sessions, connections, profiles; ports.ts lists what it need
 src/infrastructure  Web Bluetooth, demo rower, IndexedDB, sound
 src/ui              screens, charts, 3D scene
 src/main.tsx        wires it together
+moved               the page left at the first address, codingxllama.github.io/rowquest
+brand               the logo and the script that draws it
 ```
 Imports only point inward, and a test enforces it. Details are in [`specs/`](specs/architecture.md).
 
@@ -43,4 +47,4 @@ Imports only point inward, and a test enforces it. Details are in [`specs/`](spe
 - It is a game, not medical advice.
 
 ## Play online
-https://codingxllama.github.io/rowquest/ (on an iPad, open it in Bluefy to connect a rower)
+https://playrowquest.github.io/ (on an iPad, open it in Bluefy to connect a rower)

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { WORLDS } from '../../content/worlds'
 import { completedIn, isWorldOpen } from '../../domain/progression/profile'
 import { levelFor } from '../../domain/progression/xp'
+import { Restore } from '../components/Restore'
 import { DeviceBadge, Bar, Button, Notice, Slider } from '../components/kit'
 import { go, useApp, useAppState, useProfile } from '../context'
 import { clock } from '../../domain/format'
@@ -80,6 +81,7 @@ export function Welcome() {
         <Button type="submit" look="primary" big className="mt-3 w-full"><Sparkles aria-hidden size={20} />Begin</Button>
         <p className="mt-4 flex gap-2 text-mist"><HeartPulse aria-hidden size={20} className="mt-0.5 shrink-0" />Everything stays on this device. RowQuest is a game, not medical advice. Stop if you feel unwell.</p>
       </form>
+      <details className="glass mt-3 p-4"><summary className="min-h-8 cursor-pointer font-medium">I already have progress to bring</summary><div className="pt-3"><Restore /></div></details>
     </main>
   )
 }

@@ -7,6 +7,7 @@ import type { RowerProtocol } from '../domain/bluetooth/protocol'
 import { normaliseComfort } from '../domain/game/cadence'
 import { applySession, createProfile, type Profile, type Rewards } from '../domain/progression/profile'
 import type { XpAward } from '../domain/progression/xp'
+import { makeBackup, readBackup } from '../domain/sessions/backup'
 import type { Session } from '../domain/sessions/types'
 import { TelemetryHub } from '../domain/telemetry/hub'
 import type { Frame } from '../domain/telemetry/types'
@@ -138,6 +139,26 @@ export class App {
     await this.repository.wipe()
     this.store.setState({ settings: defaultSettings(), profiles: [], sessions: [], draft: null, outcome: null, controller: null })
     this.sound(this.state.settings)
+  }
+
+  /** Every player and session on this device, as text. */
+  async backup(): Promise<string> {
+    const { profiles } = this.state
+    const sessions = (await Promise.all(profiles.map(p => this.repository.sessions(p.id)))).flat()
+    return makeBackup({ profiles, sessions }, Date.now())
+  }
+  /** Adds a backup to what is here. A player who exists in both keeps whichever has more XP. Returns new sessions, or null for a bad file. */
+  async restore(text: string): Promise<number | null> {
+    const b = readBackup(text, Date.now())
+    if (!b) return null
+    const here = this.state.profiles
+    const have = new Set((await Promise.all(here.map(p => this.repository.sessions(p.id)))).flat().map(s => s.id))
+    const profiles = b.profiles.filter(p => (here.find(h => h.id === p.id)?.xp ?? -1) < p.xp), sessions = b.sessions.filter(s => !have.has(s.id))
+    for (const p of profiles) await this.repository.saveProfile(p)
+    for (const s of sessions) await this.repository.saveSession(s)
+    this.store.setState({ profiles: [...here.filter(h => !profiles.some(p => p.id === h.id)), ...profiles] })
+    await this.useProfile([...b.profiles].sort((x, y) => y.xp - x.xp)[0]!.id)
+    return sessions.length
   }
 
   // Devices
