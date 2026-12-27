@@ -4,6 +4,7 @@ import { completedIn, isWorldOpen } from '../domain/progression/profile'
 import { useAppState, useProfile, useReducedMotion, useRoute } from './context'
 import { useGamepadMenus } from './hooks/useControls'
 import { Connect, DeviceLab } from './screens/Devices'
+import { Knob } from './screens/Knob'
 import { Menu, Welcome } from './screens/Menu'
 import { Access, Data, Sound } from './screens/Options'
 import { Play } from './screens/Play'
@@ -49,6 +50,7 @@ function render(route: string) {
     case 'skills': return <Skills />
     case 'ghost': return <GhostRace />
     case 'connect': return <Connect />
+    case 'knob': return <Knob />
     case 'lab': return <DeviceLab />
     case 'profile': return <Profiles />
     case 'badges': return <Badges />

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './application/app'
 import { PROTOCOLS } from './domain/bluetooth/names'
 import { HEART_RATE_SERVICE } from './domain/bluetooth/heartRate'
+import { MERACH_SERVICE } from './domain/bluetooth/quirks'
 import { uuid } from './domain/bluetooth/protocol'
 import { NoiseAmbient } from './infrastructure/audio/ambient'
 import { DeviceVoice } from './infrastructure/audio/voice'
@@ -18,7 +19,7 @@ import './ui/index.css'
 const local = ['localhost', '127.0.0.1'].includes(location.hostname)
 const speed = local ? Math.min(20, Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1)) : 1
 const clock = browserClock(speed)
-const extraServices = [uuid(0x180a), uuid(0x180f)]
+const extraServices = [uuid(0x180a), uuid(0x180f), MERACH_SERVICE]
 
 const audio = new NoiseAmbient()
 const voice = new DeviceVoice(on => audio.duck(on))

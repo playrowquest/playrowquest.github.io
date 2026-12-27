@@ -1,4 +1,4 @@
-import { Bluetooth, ClipboardCopy, Download, FlaskConical, Gamepad2, HeartPulse, Unplug } from 'lucide-react'
+import { Bluetooth, ClipboardCopy, Download, FlaskConical, Gamepad2, Gauge, HeartPulse, Unplug } from 'lucide-react'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { DeviceState } from '../../application/deviceConnection'
 import { parseRowerData } from '../../domain/bluetooth/ftms'
@@ -57,6 +57,7 @@ export function Connect() {
               : <><Button look="primary" big disabled={support?.ok === false && support.reason !== 'bluetooth-off'} onClick={() => void app.connectRower()}><Bluetooth aria-hidden size={20} />Connect a rower</Button><Button big onClick={() => void app.connectDemo()}><Gamepad2 aria-hidden size={20} />Use the demo rower</Button></>}
           </div>
         </Panel>
+        {phase === 'streaming' && !app.demo && <Panel title="Resistance knob"><p className="mb-3 text-mist">Find out whether the knob could steer the boat. A voice guides you for about two minutes.</p><Button onClick={() => go('knob')}><Gauge aria-hidden size={18} />Start the knob test</Button></Panel>}
         {app.demo && phase === 'streaming' && <Panel title="Demo rower"><DemoControls /></Panel>}
         <Panel title="Heart rate monitor (optional)">
           <p role="status">{PHASES[heart.connection.phase]}{heart.name && heart.connection.phase !== 'idle' ? `: ${heart.name}` : ''}</p>

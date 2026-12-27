@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { App, type Ports } from '../../src/application/app'
 import { CALM_TALKS, CUES, TALKS } from '../../src/content/coach'
+import { KnobTest } from '../../src/application/knobTest'
+import { fromHex } from '../../src/domain/bluetooth/protocol'
 import type { Clock, Packet, RowerLink, ServiceInfo } from '../../src/application/ports'
 import { connectionReducer, initialConnection, type Connection, type ConnectionEvent } from '../../src/domain/bluetooth/connection'
 import { encodeRowerData, FTMS_SERVICE, ROWER_DATA } from '../../src/domain/bluetooth/ftms'
@@ -34,6 +36,9 @@ class FakeLink implements RowerLink {
   async open(onLost: () => void) { this.opens++; if (!this.up) throw new Error('off'); this.lost = onLost }
   async discover() { return this.services }
   async subscribe(_s: string, _c: readonly string[], on: (p: Packet) => void) { this.packet = on; return 1 }
+  private also: ((p: Packet) => void) | null = null
+  async listenAlso(_s: string, _c: readonly string[], on: (p: Packet) => void) { this.also = on }
+  sendPrivate(bytes: number[]) { this.also?.({ service: 'p', characteristic: '0000fff1-0000-1000-8000-00805f9b34fb', data: new DataView(Uint8Array.from(bytes).buffer) }) }
   hangUp() { this.hungUp++ }
   hungUp = 0
   close() { this.closed = true }
@@ -200,6 +205,41 @@ describe('the coach', () => {
     expect(said.filter(l => !calm.includes(l))).toEqual([])
     const all = [...TALKS.flat(), ...CALM_TALKS.flat(), ...Object.values(CUES).flat()].join(' ')
     expect(all).not.toMatch(/calorie|weight loss|burn|faster|harder|no pain|don.t stop|never quit|streak|one more minute/i)
+  })
+})
+
+describe('the knob test', () => {
+  /** Rows a Q1S through the whole test. `knob` says what the machine sends for each position. */
+  const test = async (knob: (level: number) => { standard: number; own: number }) => {
+    link.name = 'MRK-CRYDN-0001'
+    await app.connectRower()
+    const t = new KnobTest({ rower: app.rower, hub: app.hub, clock, voice: app.ports.voice, platform: app.ports.platform })
+    t.tick()
+    expect(t.store.getState().phase).toBe('waiting')
+    for (let i = 0; i < 1300 && t.store.getState().phase !== 'done'; i++) {
+      clock.t += 100
+      const level = [1, 8, 16, 1][t.store.getState().step]!, { standard, own } = knob(level), strokes = Math.floor(clock.t / 2300)
+      if (i % 10 === 0) link.send(fromHex(`fe00 36 ${hex(strokes)}00 30 960000 6f00 fd00 2b00 5000 ${hex(standard)}00`)!)
+      if (i % 10 === 5) { link.sendPrivate([2, 0x42, 2, 0, 0, own, 27, 0, 0, 0x1c, 2, 0, 0, 0x45 ^ own, 3]); link.sendPrivate([2, 0x43, 1, i & 255, 0, strokes, 3]) }
+      t.tick()
+    }
+    t.close()
+    return t
+  }
+  const hex = (n: number) => (n & 255).toString(16).padStart(2, '0')
+  it('finds the knob in the standard data', async () => {
+    expect((await test(l => ({ standard: l, own: 0 }))).store.getState().finding).toMatchObject({ channel: '2ad1', byte: 17, low: 1, middle: 8, high: 16 })
+  })
+  it('finds it in Merach’s own data', async () => {
+    const t = await test(l => ({ standard: 0, own: l }))
+    expect(t.store.getState().finding).toMatchObject({ channel: 'fff1', kind: 0x42, byte: 5, low: 1, middle: 8, high: 16 })
+    expect(t.report()).toContain('high fff1 0242')
+  })
+  it('says no when nothing follows the knob, whatever else changes', async () => {
+    const t = await test(() => ({ standard: 0, own: 0 }))
+    expect(t.store.getState()).toMatchObject({ phase: 'done', finding: null })
+    expect(t.store.getState().packets).toBeGreaterThan(150)
+    expect(said.at(-1)).toContain('All done')
   })
 })
 

@@ -49,6 +49,7 @@ export class SimulatedLink implements RowerLink, DemoRower {
     return 1
   }
   private stop() { if (this.timer) clearInterval(this.timer); this.timer = null }
+  async listenAlso() { /* The demo rower has nothing more to say. */ }
   hangUp() { this.stop() }
   close() { this.stop(); this.onLost = null; this.onPacket = null }
 }

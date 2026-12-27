@@ -81,6 +81,14 @@ export class WebBluetoothLink implements RowerLink {
 
   async subscribe(service: string, characteristics: readonly string[], onPacket: (p: Packet) => void): Promise<number> {
     this.stopListening()
+    return this.listen(service, characteristics, onPacket)
+  }
+
+  async listenAlso(service: string, characteristics: readonly string[], onPacket: (p: Packet) => void): Promise<void> {
+    await this.listen(service, characteristics, onPacket).catch(() => 0)
+  }
+
+  private async listen(service: string, characteristics: readonly string[], onPacket: (p: Packet) => void): Promise<number> {
     const s = await this.device!.gatt!.getPrimaryService(service)
     let count = 0
     for (const uuid of characteristics) {

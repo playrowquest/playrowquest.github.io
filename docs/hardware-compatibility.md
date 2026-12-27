@@ -28,6 +28,8 @@ Merach's manual says to connect other apps through FTMS and to look for `MRK-CRY
 
 The version with a small monitor runs on two AAA batteries, has no Bluetooth button, and switches off after 4 minutes without rowing (Merach manual). It cannot be found or connected while it is off, or while another app holds the connection.
 
+**Knob test:** Connect, then **Start the knob test**, checks whether a particular machine sends its resistance knob, in the standard data or in Merach's own channel (`0xFFF0`), which is only listened to.
+
 Several Q1S versions exist, so another firmware may differ. Close the MERACH app before connecting.
 
 ## Browsers

@@ -22,6 +22,7 @@ const LOG_SIZE = 40
 export class DeviceConnection {
   readonly store: StoreApi<DeviceState> = createStore(() => empty)
   private link: RowerLink | null = null
+  private taps = new Set<(p: Packet) => void>()
   private corrector = new FrameCorrector(null)
   /** Each connect or disconnect starts a new generation; late callbacks from older ones are ignored. */
   private generation = 0
@@ -38,6 +39,9 @@ export class DeviceConnection {
     this.onFrame = onFrame
     this.noService = noService
   }
+
+  /** Hands over every raw packet, for tests of the machine itself. */
+  tap(f: (p: Packet) => void): () => void { this.taps.add(f); return () => { this.taps.delete(f) } }
 
   get phase() { return this.store.getState().connection.phase }
   private dispatch(e: ConnectionEvent) { this.store.setState(s => ({ connection: connectionReducer(s.connection, e) })) }
@@ -93,10 +97,13 @@ export class DeviceConnection {
     if (generation !== this.generation) return
     if (count === 0) { this.dispatch({ type: 'error', message: this.noService }); return }
     this.dispatch({ type: 'subscribed' })
+    const extra = quirkFor(this.store.getState().name)?.extra
+    if (extra) await link.listenAlso(extra.service, extra.characteristics, p => { if (generation === this.generation) this.taps.forEach(f => f(p)) })
   }
 
   private receive(protocol: RowerProtocol, source: Source, p: Packet) {
     const at = this.clock.now()
+    this.taps.forEach(f => f(p))
     const { frame: raw, warnings } = protocol.parse(p.characteristic, p.data)
     const frame = this.corrector.apply(raw, at)
     this.store.setState(s => ({
