@@ -37,7 +37,7 @@ const Topic = ({ id, title, children }: { id: string; title: string; children: R
 
 export function Guide() {
   return (
-    <Page title="Guide" intro="Everything you need to play, from the first connection to the last level." wide actions={<Button onClick={() => go('news')}>What’s new in {VERSION}</Button>}>
+    <Page title="Guide" intro="Everything you need to play, from the first connection to the last level." wide actions={<><Button onClick={() => go('making')}>How it’s made</Button><Button onClick={() => go('news')}>What’s new in {VERSION}</Button></>}>
       <nav aria-label="Topics" className="glass sticky top-2 z-10 mb-4 flex flex-wrap gap-1 p-1.5 max-sm:static">
         {TOPICS.map(([id, name]) => <Button key={id} look="quiet" className="px-3" onClick={() => document.getElementById(`guide-${id}`)?.scrollIntoView({ block: 'start' })}>{name}</Button>)}
       </nav>
@@ -109,7 +109,7 @@ export function Guide() {
 
 export function News() {
   return (
-    <Page title="What’s new" back="guide" intro={`You are playing version ${VERSION}.`}>
+    <Page title="What’s new" back="guide" intro={`You are playing version ${VERSION}.`} actions={<Button onClick={() => go('making')}>How it’s made</Button>}>
       <ol className="space-y-4">{RELEASES.map((r, i) => (
         <li key={r.version}><Panel>
           <div className="mb-2 flex flex-wrap items-baseline gap-x-4"><h2 className="text-3xl">{r.title}</h2><span className="figures text-2xl text-sun">{r.version}</span><time dateTime={r.date} className="text-mist">{new Date(`${r.date}T12:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</time>{i === 0 && <span className="rounded bg-zone/20 px-2 text-zone">Latest</span>}</div>

@@ -3,6 +3,11 @@ export interface Release { version: string; date: string; title: string; changes
 /** Newest first. The first entry is the version of the app; a test keeps it equal to package.json. */
 export const RELEASES: Release[] = [
   {
+    version: '1.7.0', date: '2026-12-27', title: 'Look inside', changes: [
+      'New page, How it’s made: follow one stroke through the real code, explore the architecture, and make your first change.',
+    ],
+  },
+  {
     version: '1.6.0', date: '2026-12-27', title: 'Under the sea, above the clouds', changes: [
       'Deep Dive: pilot a submarine through a coral garden and a sunken city.',
       'Sky Glide: fly between floating islands on wings that beat with your strokes.',

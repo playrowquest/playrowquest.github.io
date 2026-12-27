@@ -50,7 +50,14 @@ describe('architecture', () => {
   })
   it('never builds HTML or code from text, and contacts nobody', () => {
     const risky = /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|https?:\/\/(?!localhost)[a-z]/
-    expect(all.filter(f => risky.test(f.path === 'infrastructure/audio/voice.ts' ? f.text.replace('fetch(file)', '') : f.text)).map(f => f.path)).toEqual([])
+    // The only outside links lead to this project's own code, and open only when pressed.
+    expect(all.filter(f => risky.test(f.path === 'ui/screens/HowItWorks.tsx' ? f.text.replace('https://github.com/playrowquest/', '') : f.path === 'infrastructure/audio/voice.ts' ? f.text.replace('fetch(file)', '') : f.text)).map(f => f.path)).toEqual([])
+  })
+  it('only points curious players to files that exist', () => {
+    const page = all.find(f => f.path === 'ui/screens/HowItWorks.tsx')!.text
+    const named = [...page.matchAll(/['"]((?:src|tests)\/[\w/.-]+\.tsx?)['"]/g)].map(m => m[1]!)
+    expect(named.length).toBeGreaterThan(20)
+    expect(named.filter(f => !statSync(f, { throwIfNoEntry: false }))).toEqual([])
   })
   it('contains no oscillator loop, melody or media track', () => {
     expect(all.filter(f => /<audio|new Audio\(|\.mp3|\.ogg|speechSynthesis/.test(f.text)).map(f => f.path)).toEqual(['infrastructure/audio/voice.ts'])

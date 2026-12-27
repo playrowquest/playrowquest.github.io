@@ -211,3 +211,16 @@ test('the submarine and the glider follow the same strokes', async ({ page }) =>
   }
   expect(errors).toEqual([])
 })
+
+test('How it’s made: the slider sends a stroke through the real code', async ({ page }) => {
+  await begin(page)
+  await open(page, 'news')
+  await page.getByRole('button', { name: 'How it’s made' }).click()
+  await expect(page.getByText('Middle ✓')).toBeVisible()
+  await page.getByLabel('Strokes a minute').fill('29')
+  await expect(page.getByText('Right ✓')).toBeVisible()
+  await page.getByLabel('Strokes a minute').fill('19')
+  await expect(page.getByText('Left ✓')).toBeVisible()
+  await page.getByRole('button', { name: /^Content/ }).click()
+  await expect(page.getByText('The easiest place to make a change.')).toBeVisible()
+})

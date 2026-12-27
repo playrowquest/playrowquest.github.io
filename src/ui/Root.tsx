@@ -5,6 +5,7 @@ import { useAppState, useProfile, useReducedMotion, useRoute } from './context'
 import { useGamepadMenus } from './hooks/useControls'
 import { Connect, DeviceLab } from './screens/Devices'
 import { Guide, News } from './screens/Guide'
+import { HowItWorks } from './screens/HowItWorks'
 import { Knob } from './screens/Knob'
 import { Menu, Welcome } from './screens/Menu'
 import { Access, Data, Sound } from './screens/Options'
@@ -55,6 +56,7 @@ function render(route: string) {
     case 'quest': return <QuestHub />
     case 'realm': return rest === 'deep' || rest === 'sky' ? <RealmPage key={rest} realm={rest} /> : null
     case 'guide': return <Guide />
+    case 'making': return <HowItWorks />
     case 'news': return <News />
     case 'knob': return <Knob />
     case 'lab': return <DeviceLab />
